@@ -13,7 +13,7 @@ Live: https://boast-squash.vercel.app
 - **Standings.** Ranked by total games won. Ties go to head-to-head, then to fewer games lost.
 - **Enter a score.** Best of five, games to 11, win by two. Wrong scores are caught with a message that says what is wrong. The form shows what the result does to your place before you save.
 - **Walkovers.** A no-show, or arriving over 30 minutes late, gives the other player a final 3–0. A cancelled match gives a 3–0 "for now" that a played score replaces.
-- **Reschedule a match.** Either player can move a match that has no score to any day up to the end of the round. The match shows that it was moved and its original date, and an email to both players is queued.
+- **Reschedule a match.** Either player can move a match that has no score to any day up to the end of the round. The match shows that it was moved and its original date, and an updated calendar invite is written for both players.
 - **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
 - **Rounds end by themselves.** After the last match night, unplayed matches become "No game", each level is ranked, the top player moves up, the bottom player moves down, and the next round is drawn.
 - **Player profiles.** Every player has a page that anyone with the link can open: picture, rating, rank, record, leagues, matches with the rating change for each, and rounds played.
@@ -29,7 +29,7 @@ Live: https://boast-squash.vercel.app
 - **One rule set.** The rules live in one rule set that the code reads (`src/rules/presets.ts`). Another league format would be a second preset. That is untested, because there is only one.
 - **Profiles cannot be hidden.** There is no setting to make a profile private.
 - **Pictures come from the sign-in account.** There is no upload inside the app.
-- **Emails are queued, not delivered.** Reschedule emails are written to an outbox table. No mail provider is connected, so nothing is sent.
+- **Calendar invites are not delivered.** After a reschedule the app says an updated calendar invite was sent. The invite, an .ics file with the new time, is written to an outbox table for each player. No mail provider is connected, so nothing reaches an inbox.
 - **Rescheduling needs no agreement.** The other player is told, not asked.
 - **No reminders** by email or push.
 - **Pages are not tested.** The 60 tests cover the rule set, ratings, distance, and joining, scoring, rescheduling and round rollover against Postgres.

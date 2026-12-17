@@ -195,6 +195,10 @@ export class Email {
   @Column({ type: "text" })
   body: string;
 
+  // calendar invite (.ics) that goes with the email, when there is one
+  @Column({ type: "text", nullable: true })
+  invite: string | null;
+
   @Column({ type: "timestamptz", name: "created_at", default: () => "now()" })
   createdAt: Date;
 

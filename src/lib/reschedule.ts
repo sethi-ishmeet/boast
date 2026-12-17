@@ -2,7 +2,7 @@ import { In } from "typeorm";
 import { getDb } from "@/db";
 import { Club, Email, League, Match, Player, Round, Spot } from "@/db/entities";
 import { matchIsOn } from "@/db/rounds";
-import { formatDay, formatTime, todayIn } from "./dates";
+import { addMinutes, formatDay, formatTime, todayIn } from "./dates";
 
 export type RescheduleInput = { matchId: string; date: string; time: string };
 export type RescheduleResult = { ok: true; message: string } | { ok: false; error: string };
@@ -11,8 +11,44 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+const MATCH_MINUTES = 40;
+
+// An updated calendar invite for a match. The same UID with a higher SEQUENCE
+// makes a calendar replace the earlier entry.
+function calendarInvite(event: {
+  id: string;
+  sequence: number;
+  timezone: string;
+  date: string;
+  time: string;
+  summary: string;
+  location: string;
+  description: string;
+}): string {
+  const local = (time: string) => `${event.date.replace(/-/g, "")}T${time.replace(":", "")}00`;
+  const stamp = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+  const text = (value: string) => value.replace(/([,;\\])/g, "\\$1");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Boast//Matches//EN",
+    "METHOD:REQUEST",
+    "BEGIN:VEVENT",
+    `UID:${event.id}@boast`,
+    `SEQUENCE:${event.sequence}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;TZID=${event.timezone}:${local(event.time)}`,
+    `DTEND;TZID=${event.timezone}:${local(addMinutes(event.time, MATCH_MINUTES))}`,
+    `SUMMARY:${text(event.summary)}`,
+    `LOCATION:${text(event.location)}`,
+    `DESCRIPTION:${text(event.description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+}
+
 // Either player can move a match that has no score yet, to any day from today
-// until the round's last match night. Both players get an email about it.
+// until the round's last match night. Both players get an updated calendar invite.
 export async function rescheduleMatch(playerId: string, input: RescheduleInput): Promise<RescheduleResult> {
   if (!UUID.test(input.matchId)) return { ok: false, error: "This match could not be found." };
   if (!DATE.test(input.date) || Number.isNaN(Date.parse(`${input.date}T12:00:00Z`))) return { ok: false, error: "Pick a date." };
@@ -59,6 +95,17 @@ export async function rescheduleMatch(playerId: string, input: RescheduleInput):
 
     const players = await em.find(Player, { where: { id: In([a.playerId, b.playerId]) } });
     const name = (id: string) => players.find((p) => p.id === id)?.name ?? "your opponent";
+    const earlier = await em.count(Email, { where: { matchId: match.id, kind: "match_rescheduled" } });
+    const invite = calendarInvite({
+      id: match.id,
+      sequence: Math.floor(earlier / 2) + 1,
+      timezone: club.timezone,
+      date: input.date,
+      time: input.time,
+      summary: `Squash: ${name(a.playerId)} v ${name(b.playerId)}`,
+      location: `${club.name}, ${match.court}`,
+      description: `${league.name}, Level ${match.level}`,
+    });
     const emails = [a.playerId, b.playerId].map((to) => {
       const other = to === a.playerId ? b.playerId : a.playerId;
       const mover = to === playerId ? "You" : name(playerId);
@@ -66,7 +113,8 @@ export async function rescheduleMatch(playerId: string, input: RescheduleInput):
         playerId: to as string,
         matchId: match.id,
         kind: "match_rescheduled",
-        subject: `Your match against ${name(other as string)} has moved to ${formatDay(input.date)}`,
+        subject: `Updated invitation: your match against ${name(other as string)} is now ${formatDay(input.date)}`,
+        invite,
         body: [
           `Hi ${name(to as string).split(" ")[0]},`,
           "",
@@ -81,7 +129,6 @@ export async function rescheduleMatch(playerId: string, input: RescheduleInput):
     });
     await em.insert(Email, emails);
 
-    const opponent = name(a.playerId === playerId ? b.playerId : a.playerId);
-    return { ok: true, message: `Match moved to ${now}. An email to you and ${opponent} is queued.` };
+    return { ok: true, message: `Match moved to ${now}. We sent an updated calendar invite.` };
   });
 }
