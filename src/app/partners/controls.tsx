@@ -220,8 +220,13 @@ export function EndButton({ id, kind }: { id: string; kind: "withdraw" | "cancel
   }
 
   return (
-    <Button type="button" variant="outline" onClick={end} disabled={pending} className="h-8 px-3 text-[13px]">
+    <button
+      type="button"
+      onClick={end}
+      disabled={pending}
+      className="cursor-pointer rounded-sm text-[13px] font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 outline-none hover:decoration-neutral-950 focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:opacity-50"
+    >
       {kind === "withdraw" ? "Withdraw" : "Cancel"}
-    </Button>
+    </button>
   );
 }
