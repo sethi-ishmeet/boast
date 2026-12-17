@@ -364,3 +364,38 @@ export async function getLeagueView(
     spotsLeft: spots.filter((s) => s.level === level && !s.playerId).length,
   };
 }
+
+export type PublicStandings = {
+  league: string;
+  level: number;
+  round: number;
+  rows: { place: number; name: string; played: number; gamesWon: number; move: "up" | "down" | null }[];
+};
+
+// Standings shown to signed-out visitors: the league playing next. Names are
+// shortened to a first name and an initial because the page is public.
+export async function getPublicStandings(level = 2): Promise<PublicStandings | null> {
+  const cards = await listLeagues(null);
+  cards.sort((a, b) => a.nextNight.localeCompare(b.nextNight) || a.startTime.localeCompare(b.startTime));
+  const card = cards[0];
+  if (!card) return null;
+  const view = await getLeagueView(card.slug, "", { level });
+  if (!view || view.standings.length === 0) return null;
+  const short = (name: string) => {
+    const [first, ...rest] = name.trim().split(/\s+/);
+    const last = rest[rest.length - 1];
+    return last ? `${first} ${last[0]}.` : first;
+  };
+  return {
+    league: view.name,
+    level: view.level,
+    round: view.round.number,
+    rows: view.standings.map((row) => ({
+      place: row.place,
+      name: short(row.name),
+      played: row.played,
+      gamesWon: row.gamesWon,
+      move: row.move,
+    })),
+  };
+}

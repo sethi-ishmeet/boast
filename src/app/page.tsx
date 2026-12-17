@@ -3,10 +3,12 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { getPublicStandings } from "@/lib/leagues";
 
 export default async function Home() {
   const { userId } = await auth();
   if (userId) redirect("/league");
+  const standings = await getPublicStandings().catch(() => null);
 
   return (
     <>
@@ -28,6 +30,40 @@ export default async function Home() {
             Create account
           </Button>
         </div>
+        {standings && (
+          <div className="rounded-2xl border border-neutral-200 p-5 sm:p-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-[15px] font-semibold">{standings.league}</h2>
+              <span className="text-xs whitespace-nowrap text-neutral-500">
+                Level {standings.level} · Round {standings.round}
+              </span>
+            </div>
+            <table className="mt-4 w-full text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
+                  <th className="w-8 py-2 font-medium">#</th>
+                  <th className="py-2 font-medium">Player</th>
+                  <th className="w-16 py-2 text-right font-medium">Played</th>
+                  <th className="w-24 py-2 text-right font-medium">Games won</th>
+                  <th className="w-16 py-2 pl-4 font-medium">Move</th>
+                </tr>
+              </thead>
+              <tbody>
+                {standings.rows.map((row) => (
+                  <tr key={row.place} className="border-b border-neutral-100 last:border-0">
+                    <td className="py-2.5 tabular-nums text-neutral-500">{row.place}</td>
+                    <td className="py-2.5">{row.name}</td>
+                    <td className="py-2.5 text-right tabular-nums">{row.played}</td>
+                    <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
+                    <td className={row.move === "up" ? "py-2.5 pl-4 text-emerald-700" : "py-2.5 pl-4 text-orange-700"}>
+                      {row.move === "up" ? "Up" : row.move === "down" ? "Down" : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </main>
     </>
   );

@@ -45,9 +45,12 @@ export function StandingsTable({ view }: { view: LeagueView }) {
         <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
           <th className="w-8 py-2 font-medium">#</th>
           <th className="py-2 font-medium">Player</th>
-          <th className="w-16 py-2 text-right font-medium">Played</th>
-          <th className="w-24 py-2 text-right font-medium">Games won</th>
-          <th className="w-28 py-2 pl-4 font-medium">{finished ? "Result" : "Move"}</th>
+          <th className="w-14 py-2 text-right font-medium sm:w-16">Played</th>
+          <th className="w-14 py-2 text-right font-medium sm:w-24">
+            <span className="sm:hidden">Won</span>
+            <span className="hidden sm:inline">Games won</span>
+          </th>
+          <th className="w-16 py-2 pl-3 font-medium sm:w-28 sm:pl-4">{finished ? "Result" : "Move"}</th>
         </tr>
       </thead>
       <tbody>
@@ -59,12 +62,17 @@ export function StandingsTable({ view }: { view: LeagueView }) {
             <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
             <td
               className={cn(
-                "py-2.5 pl-4 whitespace-nowrap",
+                "py-2.5 pl-3 whitespace-nowrap sm:pl-4",
                 row.move === "up" && "text-emerald-700",
                 row.move === "down" && "text-orange-700",
               )}
             >
-              {row.move ? MOVE[finished ? "finished" : "current"][row.move] : ""}
+              {row.move && (
+                <>
+                  <span className="sm:hidden">{MOVE.current[row.move]}</span>
+                  <span className="hidden sm:inline">{MOVE[finished ? "finished" : "current"][row.move]}</span>
+                </>
+              )}
             </td>
           </tr>
         ))}
