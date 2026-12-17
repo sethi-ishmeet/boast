@@ -77,13 +77,30 @@ function Person({ ask }: { ask: HitAsk }) {
 }
 
 const FIRST_ROWS = 8;
+// how close a rating has to be to count as near, in hundredths
+const NEAR = 50;
 
-export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ show?: string; rows?: string }> }) {
+type Query = { show?: string; sort?: string; rows?: string };
+
+function href(query: Query): string {
+  const params = new URLSearchParams();
+  if (query.show === "all") params.set("show", "all");
+  if (query.sort === "high" || query.sort === "low") params.set("sort", query.sort);
+  if (query.rows === "all") params.set("rows", "all");
+  const text = params.toString();
+  return text ? `/partners?${text}` : "/partners";
+}
+
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<Query> }) {
   const player = await requirePlayer();
   const view = await getPartnerView(player.id);
   const query = await searchParams;
   const all = query.show === "all";
-  const full = all ? view.everyone : view.partners;
+  const sort = query.sort === "high" || query.sort === "low" ? query.sort : "closest";
+  const near = view.partners.filter((partner) => Math.abs(partner.gap) <= NEAR);
+  const full = [...(all ? view.partners : near)];
+  if (sort === "high") full.sort((a, b) => b.rating - a.rating);
+  if (sort === "low") full.sort((a, b) => a.rating - b.rating);
   const list = query.rows === "all" ? full : full.slice(0, FIRST_ROWS);
   const hidden = full.length - list.length;
 
@@ -165,12 +182,12 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
         )}
 
         <section className="mt-10">
-          <h2 className="text-sm font-semibold">Players near your rating</h2>
+          <h2 className="text-sm font-semibold">Players open to a hit</h2>
           {view.inLeague && (
             <nav aria-label="Which players to show" className="mt-3 flex gap-1 border-b border-neutral-200">
               {[
-                { href: "/partners", label: `Open to a hit (${view.partners.length})`, on: !all },
-                { href: "/partners?show=all", label: `All players (${view.everyone.length})`, on: all },
+                { href: href({ sort: query.sort }), label: `Near your rating (${near.length})`, on: !all },
+                { href: href({ show: "all", sort: query.sort }), label: `All ratings (${view.partners.length})`, on: all },
               ].map((tab) => (
                 <Link
                   key={tab.href}
@@ -197,15 +214,26 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
             </div>
           ) : list.length === 0 ? (
             <p className="mt-4 text-sm text-neutral-700">
-              {all ? "No other players in your city yet." : "No one in your city is open to a hit right now."}
+              {all ? "No one in your city is open to a hit right now." : "No one near your rating is open to a hit right now."}
             </p>
           ) : (
             <table className="mt-2 w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                   <th className="py-2 font-medium">Player</th>
-                  <th className="w-20 py-2 text-right font-medium">Rating</th>
-                  <th className="hidden w-40 py-2 pl-5 font-medium md:table-cell">Free</th>
+                  <th className="w-24 py-2 text-right font-medium" aria-sort={sort === "high" ? "descending" : sort === "low" ? "ascending" : undefined}>
+                    <Link
+                      href={href({ show: query.show, sort: sort === "high" ? "low" : sort === "low" ? undefined : "high" })}
+                      scroll={false}
+                      className="inline-flex items-center gap-1 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950"
+                      title={sort === "high" ? "Highest first. Sort lowest first" : sort === "low" ? "Lowest first. Sort closest first" : "Closest first. Sort highest first"}
+                    >
+                      Rating
+                      {sort === "high" && <ArrowDownIcon aria-hidden className="size-3" />}
+                      {sort === "low" && <ArrowUpIcon aria-hidden className="size-3" />}
+                    </Link>
+                  </th>
+                  <th className="hidden w-40 py-2 pl-5 font-medium md:table-cell">Availability</th>
                   <th className="w-24 py-2" />
                 </tr>
               </thead>
@@ -232,17 +260,13 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                     </td>
                     <td className="hidden py-2.5 pl-5 text-neutral-700 md:table-cell">{partner.note}</td>
                     <td className="py-2.5 text-right">
-                      {partner.open ? (
-                        <AskButton
-                          toId={partner.face.id}
-                          name={shortName(partner.face.name)}
-                          today={view.today}
-                          lastDay={view.lastDay}
-                          asked={partner.asked}
-                        />
-                      ) : (
-                        <span className="text-xs whitespace-nowrap text-neutral-400">Not open</span>
-                      )}
+                      <AskButton
+                        toId={partner.face.id}
+                        name={shortName(partner.face.name)}
+                        today={view.today}
+                        lastDay={view.lastDay}
+                        asked={partner.asked}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -251,7 +275,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
           )}
           {view.inLeague && hidden > 0 && (
             <Link
-              href={all ? "/partners?show=all&rows=all" : "/partners?rows=all"}
+              href={href({ show: query.show, sort: query.sort, rows: "all" })}
               scroll={false}
               className={buttonVariants({ variant: "outline", className: "mt-4 h-9 px-4" })}
             >

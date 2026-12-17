@@ -15,8 +15,6 @@ export type Partner = {
   // plays at one of the viewer's own clubs
   sameClub: boolean;
   note: string | null;
-  // has said they are open to a hit; only these players can be asked
-  open: boolean;
   asked: boolean;
 };
 
@@ -37,10 +35,8 @@ export type PartnerView = {
   lastDay: string;
   // the three best fits: close in rating, with the viewer's own club first
   recommended: Partner[];
-  // players who are open to a hit, closest rating first
+  // every player in the viewer's city who is open to a hit, closest rating first
   partners: Partner[];
-  // every player in the viewer's city, closest rating first
-  everyone: Partner[];
   incoming: HitAsk[];
   outgoing: HitAsk[];
   arranged: HitAsk[];
@@ -105,8 +101,8 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
   };
 
   const myClubs = clubIds.get(playerId) ?? new Set<string>();
-  const everyone = data.players
-    .filter((p) => p.id !== playerId && [...(cities.get(p.id) ?? [])].some((city) => myCities.has(city)))
+  const partners = data.players
+    .filter((p) => p.openToHit && p.id !== playerId && [...(cities.get(p.id) ?? [])].some((city) => myCities.has(city)))
     .map((p): Partner => {
       const rating = ratings.get(p.id)?.rating ?? 0;
       return {
@@ -115,15 +111,13 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
         gap: rating - myRating,
         club: homeClub.get(p.id)?.name ?? "",
         sameClub: [...(clubIds.get(p.id) ?? [])].some((id) => myClubs.has(id)),
-        note: p.openToHit ? p.hitNote : null,
-        open: p.openToHit,
+        note: p.hitNote,
         asked: waiting.has(p.id),
       };
     })
     .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap) || a.face.name.localeCompare(b.face.name));
   // a player at another club counts as a quarter of a rating point further away
   const fit = (p: Partner) => Math.abs(p.gap) + (p.sameClub ? 0 : 25);
-  const partners = everyone.filter((p) => p.open);
   const recommended = [...partners].sort((a, b) => fit(a) - fit(b)).slice(0, 3);
 
   return {
@@ -134,7 +128,6 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
     lastDay: addDays(today, DAYS_AHEAD),
     recommended,
     partners,
-    everyone,
     incoming: requests.filter((r) => r.toPlayerId === playerId && r.status === "pending").map(ask),
     outgoing: requests.filter((r) => r.fromPlayerId === playerId && r.status !== "accepted").slice(0, 6).map(ask),
     arranged: requests

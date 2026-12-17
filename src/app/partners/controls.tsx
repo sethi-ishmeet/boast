@@ -46,8 +46,8 @@ export function OpenForm({ open, note }: { open: boolean; note: string }) {
         <Input
           value={text}
           onChange={(event) => setText(event.target.value)}
-          placeholder="When you're free"
-          aria-label="When you're free"
+          placeholder="Your availability"
+          aria-label="Your availability"
           maxLength={80}
           className="h-9 w-full sm:w-72"
         />
