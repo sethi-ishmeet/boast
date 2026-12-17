@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatChange, formatRating } from "@/rules";
+import { cn } from "@/lib/utils";
 
 export type TrendPoint = {
   rating: number;
@@ -32,11 +33,18 @@ function tone(change: number): string {
 
 // Rating after each rated match, green when it has risen and red when it has
 // fallen. Hover or use the arrow keys to read a point. Drag, or hold Shift with
-// the arrow keys, to compare two points.
+// the arrow keys, to compare two points: the stretch between them takes its own
+// colour and the rest of the chart dims.
 export function RatingChart({ points }: { points: TrendPoint[] }) {
-  const fillId = useId();
+  const id = useId();
+  const fillId = `${id}-fill`;
+  const rangeFillId = `${id}-range-fill`;
+  const insideId = `${id}-inside`;
+  const outsideId = `${id}-outside`;
   const [active, setActive] = useState<number | null>(null);
   const [anchor, setAnchor] = useState<number | null>(null);
+  const [ring, setRing] = useState(false);
+  const byPointer = useRef(false);
   if (points.length < 2) return null;
 
   const last = points.length - 1;
@@ -52,6 +60,7 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
 
   const range = anchor !== null && active !== null && anchor !== active ? [Math.min(anchor, active), Math.max(anchor, active)] : null;
   const rangeChange = range ? points[range[1]].rating - points[range[0]].rating : 0;
+  const rangeStroke = colour(rangeChange);
   const shown = active === null ? null : points[active];
 
   function indexAt(event: React.PointerEvent<SVGSVGElement>): number {
@@ -61,6 +70,8 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
   }
 
   function down(event: React.PointerEvent<SVGSVGElement>) {
+    byPointer.current = true;
+    setRing(false);
     const index = indexAt(event);
     event.currentTarget.setPointerCapture(event.pointerId);
     setAnchor(index);
@@ -79,6 +90,7 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
     }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
+    setRing(true);
     const from = active ?? last;
     if (event.shiftKey) {
       if (anchor === null) setAnchor(from);
@@ -126,18 +138,43 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
         onPointerLeave={() => {
           if (anchor === null) setActive(null);
         }}
+        onFocus={() => {
+          // the outline is for people who reach the chart by keyboard
+          setRing(!byPointer.current);
+          byPointer.current = false;
+        }}
         onBlur={() => {
+          byPointer.current = false;
+          setRing(false);
           setAnchor(null);
           setActive(null);
         }}
         onKeyDown={key}
-        className="h-[88px] w-full cursor-crosshair touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+        className={cn(
+          "h-[88px] w-full cursor-crosshair touch-pan-y rounded-md outline-none",
+          ring && "ring-2 ring-neutral-300",
+        )}
       >
         <defs>
           <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
             <stop offset="100%" stopColor={stroke} stopOpacity="0" />
           </linearGradient>
+          <linearGradient id={rangeFillId} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={rangeStroke} stopOpacity="0.38" />
+            <stop offset="100%" stopColor={rangeStroke} stopOpacity="0.06" />
+          </linearGradient>
+          {range && (
+            <>
+              <clipPath id={insideId}>
+                <rect x={x(range[0])} y={0} width={x(range[1]) - x(range[0])} height={HEIGHT} />
+              </clipPath>
+              <clipPath id={outsideId}>
+                <rect x={0} y={0} width={x(range[0])} height={HEIGHT} />
+                <rect x={x(range[1])} y={0} width={WIDTH - x(range[1])} height={HEIGHT} />
+              </clipPath>
+            </>
+          )}
         </defs>
 
         {/* highest and lowest rating on the axis */}
@@ -150,22 +187,38 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
           </g>
         ))}
 
-        <path d={area} fill={`url(#${fillId})`} />
-        {range && (
-          <rect
-            x={x(range[0])}
-            y={0}
-            width={x(range[1]) - x(range[0])}
-            height={HEIGHT}
-            fill={colour(rangeChange)}
-            opacity="0.14"
-          />
+        {range ? (
+          <>
+            {/* outside the chosen stretch: the overall colour, dimmed */}
+            <g clipPath={`url(#${outsideId})`} opacity="0.35">
+              <path d={area} fill={`url(#${fillId})`} />
+              <path d={line} fill="none" stroke={stroke} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+            {/* inside it: its own colour, at full strength */}
+            <g clipPath={`url(#${insideId})`}>
+              <path d={area} fill={`url(#${rangeFillId})`} />
+              <path d={line} fill="none" stroke={rangeStroke} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+          </>
+        ) : (
+          <>
+            <path d={area} fill={`url(#${fillId})`} />
+            <path d={line} fill="none" stroke={stroke} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+          </>
         )}
-        <path d={line} fill="none" stroke={stroke} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+
         {(range ?? (active === null ? [] : [active])).map((index) => (
           <g key={index}>
-            <line x1={x(index)} x2={x(index)} y1={0} y2={HEIGHT} stroke="#d4d4d4" strokeWidth="1" />
-            <circle cx={x(index)} cy={y(points[index].rating)} r="4.5" fill={range ? colour(rangeChange) : stroke} stroke="#ffffff" strokeWidth="2" />
+            <line
+              x1={x(index)}
+              x2={x(index)}
+              y1={0}
+              y2={HEIGHT}
+              stroke={range ? rangeStroke : "#d4d4d4"}
+              strokeOpacity={range ? 0.6 : 1}
+              strokeWidth="1"
+            />
+            <circle cx={x(index)} cy={y(points[index].rating)} r="4.5" fill={range ? rangeStroke : stroke} stroke="#ffffff" strokeWidth="2" />
           </g>
         ))}
       </svg>
