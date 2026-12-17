@@ -173,7 +173,7 @@ export class Match {
   rescheduledFrom: string | null;
 }
 
-// Emails waiting to go out. Nothing delivers them yet: no mail provider is connected.
+// Notices to players, such as a moved match. Nothing sends them yet.
 @Entity({ name: "outbox_email" })
 @Index(["playerId"])
 export class Email {
@@ -194,10 +194,6 @@ export class Email {
 
   @Column({ type: "text" })
   body: string;
-
-  // calendar invite (.ics) that goes with the email, when there is one
-  @Column({ type: "text", nullable: true })
-  invite: string | null;
 
   @Column({ type: "timestamptz", name: "created_at", default: () => "now()" })
   createdAt: Date;

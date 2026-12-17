@@ -293,9 +293,6 @@ describe.skipIf(!available)("leagues in the database", () => {
     const emails = await db.manager.find(Email, { where: { matchId: match.id } });
     expect(emails).toHaveLength(2);
     expect(emails.map((e) => e.sentAt)).toEqual([null, null]);
-    expect(emails[0].invite).toContain("BEGIN:VCALENDAR");
-    expect(emails[0].invite).toContain(`DTSTART;TZID=America/Toronto:${moveTo.replace(/-/g, "")}T190000`);
-    expect(emails[0].invite).toContain("SEQUENCE:1");
     expect(emails.find((e) => e.playerId === ana.id)?.body).toContain("You moved your Northgate Box League match against Omar Haddad.");
     expect(emails.find((e) => e.playerId !== ana.id)?.body).toContain("Ana moved your Northgate Box League match against Ana.");
 
