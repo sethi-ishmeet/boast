@@ -64,7 +64,7 @@ export function LeagueMenu({
           </DropdownMenuGroup>
         )}
         <DropdownMenuItem className="px-2 py-1.5" onClick={() => router.push("/discover")}>
-          {leagues.length > 0 ? "Join another league" : "Discover a league"}
+          {leagues.length > 0 ? "Join another league" : "Join a league"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="px-2 py-1.5" onClick={() => openUserProfile()}>

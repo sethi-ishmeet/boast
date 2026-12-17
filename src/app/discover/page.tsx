@@ -12,7 +12,7 @@ export default async function DiscoverPage() {
     <>
       <AppHeader player={player} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Discover a league</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Join a league</h1>
         <p className="mt-6 text-sm text-neutral-500">
           {leagues.length} {leagues.length === 1 ? "league" : "leagues"}
         </p>
