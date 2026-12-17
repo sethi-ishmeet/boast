@@ -49,7 +49,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Put your Clerk keys in `.env.local`, then:
+Put your Clerk keys in `.env.local`. In the Clerk dashboard, under User & authentication, turn on first and last name, so a name can be edited under "Manage account". Then:
 
 ```bash
 npm run local

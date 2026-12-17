@@ -26,8 +26,12 @@ export async function saveName(_: FormState, formData: FormData): Promise<FormSt
 
   // The name lives on the sign-in account, so "Manage account" and the profile always agree.
   const [firstName, ...rest] = name.split(" ");
-  const client = await clerkClient();
-  await client.users.updateUser(userId, { firstName, lastName: rest.join(" ") });
+  try {
+    const client = await clerkClient();
+    await client.users.updateUser(userId, { firstName, lastName: rest.join(" ") });
+  } catch {
+    // a Clerk application with names turned off refuses this; the name is still saved below
+  }
 
   const user = await currentUser();
   const imageUrl = user?.hasImage ? user.imageUrl : null;
