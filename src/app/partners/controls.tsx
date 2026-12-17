@@ -201,32 +201,57 @@ export function AnswerButtons({ id }: { id: string }) {
   );
 }
 
-// "Withdraw" on an ask that is still waiting, or "Cancel" on a hit that was arranged.
-export function EndButton({ id, kind }: { id: string; kind: "withdraw" | "cancel" }) {
+// "Withdraw" on an ask that is still waiting, or "Cancel" on a hit that was
+// arranged. Both ask for confirmation first.
+export function EndButton({ id, kind, name, when }: { id: string; kind: "withdraw" | "cancel"; name: string; when: string }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const withdraw = kind === "withdraw";
 
   function end() {
     startTransition(async () => {
       try {
-        const result = kind === "withdraw" ? await withdrawHitAsk(id) : await cancelArrangedHit(id);
+        const result = withdraw ? await withdrawHitAsk(id) : await cancelArrangedHit(id);
         if (result.ok) toast.success(result.message);
         else toast.error(result.error);
+        setOpen(false);
         router.refresh();
       } catch {
-        toast.error(kind === "withdraw" ? "Couldn't withdraw the ask. Try again." : "Couldn't cancel the hit. Try again.");
+        toast.error(withdraw ? "Couldn't withdraw the ask. Try again." : "Couldn't cancel the hit. Try again.");
       }
     });
   }
 
   return (
-    <button
-      type="button"
-      onClick={end}
-      disabled={pending}
-      className="cursor-pointer rounded-sm text-[13px] font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 outline-none hover:decoration-neutral-950 focus-visible:ring-2 focus-visible:ring-neutral-300 disabled:opacity-50"
-    >
-      {kind === "withdraw" ? "Withdraw" : "Cancel"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="cursor-pointer rounded-sm text-[13px] font-medium text-neutral-950 underline decoration-neutral-300 underline-offset-4 outline-none hover:decoration-neutral-950 focus-visible:ring-2 focus-visible:ring-neutral-300"
+      >
+        {withdraw ? "Withdraw" : "Cancel"}
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{withdraw ? "Withdraw this ask?" : "Cancel this hit?"}</DialogTitle>
+            <DialogDescription>
+              {withdraw
+                ? `Your ask to ${name} for ${when} will be removed.`
+                : `Your hit with ${name} on ${when} will be cancelled.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} className="h-9">
+              {withdraw ? "Keep ask" : "Keep hit"}
+            </Button>
+            <Button type="button" onClick={end} disabled={pending} className="h-9">
+              {withdraw ? "Withdraw ask" : "Cancel hit"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

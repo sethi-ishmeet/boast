@@ -142,7 +142,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   <Person ask={ask} />
                   <span className="flex items-center gap-3 text-neutral-700">
                     <When ask={ask} />
-                    <EndButton id={ask.id} kind="cancel" />
+                    <EndButton id={ask.id} kind="cancel" name={shortName(ask.other.name)} when={`${formatDay(ask.date)} at ${formatTime(ask.time)}`} />
                   </span>
                 </li>
               ))}
@@ -165,7 +165,7 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                   {ask.status === "pending" ? (
                     <span className="flex items-center gap-3">
                       <span className="text-orange-700">Waiting for an answer</span>
-                      <EndButton id={ask.id} kind="withdraw" />
+                      <EndButton id={ask.id} kind="withdraw" name={shortName(ask.other.name)} when={`${formatDay(ask.date)} at ${formatTime(ask.time)}`} />
                     </span>
                   ) : (
                     <span className="text-neutral-500">{ask.status === "cancelled" ? "Cancelled" : "Declined"}</span>
