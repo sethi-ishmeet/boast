@@ -46,11 +46,9 @@ function Recommended({ partner, today, lastDay }: { partner: Partner; today: str
         </div>
       </div>
       <p className="mt-3 text-sm text-neutral-800">{partner.sameClub ? "Plays at your club" : "Close to your rating"}</p>
-      <p className="truncate text-xs text-neutral-500">
-        {partner.club}
-        {partner.note && ` · ${partner.note}`}
-      </p>
-      <div className="mt-4">
+      <p className="text-xs text-neutral-500">{partner.club}</p>
+      {partner.note && <p className="text-xs text-neutral-500">{partner.note}</p>}
+      <div className="mt-auto pt-4">
         <AskButton toId={partner.face.id} name={name} today={today} lastDay={lastDay} asked={partner.asked} />
       </div>
     </li>
