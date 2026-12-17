@@ -181,8 +181,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                             <span
                               className={cn(
                                 "ml-1.5 inline-block w-9 text-xs sm:ml-2 sm:w-10",
-                                match.change > 0 && "text-emerald-700",
-                                match.change < 0 && "text-orange-700",
+                                match.change > 0 && "text-emerald-600",
+                                match.change < 0 && "text-red-600",
                                 match.change === 0 && "text-neutral-500",
                               )}
                             >
