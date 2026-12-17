@@ -76,11 +76,16 @@ function Person({ ask }: { ask: HitAsk }) {
   );
 }
 
-export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+const FIRST_ROWS = 8;
+
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ show?: string; rows?: string }> }) {
   const player = await requirePlayer();
   const view = await getPartnerView(player.id);
-  const all = (await searchParams).show === "all";
-  const list = all ? view.everyone : view.partners;
+  const query = await searchParams;
+  const all = query.show === "all";
+  const full = all ? view.everyone : view.partners;
+  const list = query.rows === "all" ? full : full.slice(0, FIRST_ROWS);
+  const hidden = full.length - list.length;
 
   return (
     <>
@@ -243,6 +248,15 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                 ))}
               </tbody>
             </table>
+          )}
+          {view.inLeague && hidden > 0 && (
+            <Link
+              href={all ? "/partners?show=all&rows=all" : "/partners?rows=all"}
+              scroll={false}
+              className={buttonVariants({ variant: "outline", className: "mt-4 h-9 px-4" })}
+            >
+              Show {hidden} more
+            </Link>
           )}
         </section>
       </main>
