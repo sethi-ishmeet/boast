@@ -7,7 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:up": "docker compose up -d --wait",
+    "db:generate": "typeorm-ts-node-commonjs migration:generate -d src/db/data-source.ts",
+    "db:migrate": "typeorm-ts-node-commonjs migration:run -d src/db/data-source.ts",
+    "db:revert": "typeorm-ts-node-commonjs migration:revert -d src/db/data-source.ts",
+    "db:seed": "ts-node src/db/seed.ts",
+    "setup": "npm run db:up && npm run db:migrate && npm run db:seed",
+    "local": "npm run setup && next dev",
+    "vercel-build": "npm run db:migrate && npm run db:seed && next build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

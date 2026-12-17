@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: boast
+      POSTGRES_PASSWORD: boast
+      POSTGRES_DB: boast
+    ports:
+      - "127.0.0.1:54320:5432"
+    volumes:
+      - boast-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boast -d boast"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  boast-db:
