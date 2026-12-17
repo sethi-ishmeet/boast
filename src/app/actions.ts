@@ -1,6 +1,6 @@
 "use server";
 
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth, clerkClient, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -19,6 +19,11 @@ export async function saveName(_: FormState, formData: FormData): Promise<FormSt
   const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
   if (!name) return { error: "Enter your name." };
   if (name.length > 60) return { error: "Use 60 characters or fewer." };
+
+  // The name lives on the sign-in account, so "Manage account" and the profile always agree.
+  const [firstName, ...rest] = name.split(" ");
+  const client = await clerkClient();
+  await client.users.updateUser(userId, { firstName, lastName: rest.join(" ") });
 
   const user = await currentUser();
   const imageUrl = user?.hasImage ? user.imageUrl : null;
@@ -53,10 +58,15 @@ export async function saveScore(input: ScoreInput): Promise<ScoreResult> {
   return result;
 }
 
-// Copies the picture from the sign-in account onto the player's profile.
-export async function syncPicture(): Promise<void> {
+// Copies the name and picture from the sign-in account onto the player's profile.
+export async function syncAccount(): Promise<void> {
   const user = await currentUser();
   if (!user) return;
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim().slice(0, 60);
   const db = await getDb();
-  await db.manager.update(Player, { clerkUserId: user.id }, { imageUrl: user.hasImage ? user.imageUrl : null });
+  await db.manager.update(
+    Player,
+    { clerkUserId: user.id },
+    { imageUrl: user.hasImage ? user.imageUrl : null, ...(name ? { name } : {}) },
+  );
 }

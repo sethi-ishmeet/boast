@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db";
 import { formatRating } from "@/rules";
 import { addDays, todayIn } from "@/lib/dates";
-import { getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
+import { getJoinView, getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
 import { getProfile } from "@/lib/profiles";
 import { recordScore, recordScoreWithRating } from "@/lib/scores";
 import { League, Match, Player, Round, Spot, entities } from "./entities";
-import { SEEDED_OPEN_SPOTS, seedLeagues } from "./seed-leagues";
+import { SEEDED_OPEN_SPOTS, fillSeededSpots, seedLeagues } from "./seed-leagues";
 
 // These tests run against a scratch database beside the local one from
 // docker-compose.yml. They are skipped when that Postgres is not running.
@@ -94,6 +94,26 @@ describe.skipIf(!available)("leagues in the database", () => {
 
     const cards = await listLeagues(null);
     expect(cards.find((c) => c.slug === NORTHGATE)).toMatchObject({ round: 2, week: 4, weeks: 5, spotsLeft: 7 });
+    // a database seeded this way has nothing left to fill
+    expect(await fillSeededSpots(db)).toBe(0);
+  });
+
+  it("gives a new member a match on the current match night in every level with a spot", async () => {
+    await reseed();
+    let checked = 0;
+    for (const card of await listLeagues(null)) {
+      const join = await getJoinView(card.slug, "00000000-0000-4000-8000-000000000000");
+      for (const row of join?.levels ?? []) {
+        if (row.spotsLeft === 0) continue;
+        const member = await newPlayer(`New${checked}`);
+        expect(await joinLevel(card.slug, row.level, member.id)).toEqual({ ok: true, level: row.level });
+        const view = await getLeagueView(card.slug, member.id, {});
+        const tonight = view?.matches.find((m) => m.date === card.nextNight);
+        expect(tonight?.opponent, `${card.name} level ${row.level}`).toBeTruthy();
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 
   it("gives a new member the open spot and every match in the level", async () => {

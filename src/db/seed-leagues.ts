@@ -20,7 +20,9 @@ type LeagueSeed = {
   firstStart: string;
   currentRound: number;
   currentWeek: number;
-  // level -> spot positions with nobody in them
+  // level -> spot positions with nobody in them. The lowest open spot in a
+  // level always has an opponent in the current week, so a new member's first
+  // match night is never empty.
   open: Record<number, number[]>;
 };
 
@@ -37,7 +39,7 @@ const LEAGUES: LeagueSeed[] = [
     firstStart: "18:40",
     currentRound: 2,
     currentWeek: 4,
-    open: { 2: [1], 4: [5, 6], 5: [3], 6: [2, 4, 6] },
+    open: { 2: [1], 4: [5, 6], 5: [3], 6: [1, 2, 3] },
   },
   {
     slug: "mill-street-box-league",
@@ -79,7 +81,7 @@ const LEAGUES: LeagueSeed[] = [
     firstStart: "06:30",
     currentRound: 4,
     currentWeek: 1,
-    open: { 2: [2], 3: [5, 6], 4: [1], 5: [2, 3], 6: [4, 5, 6] },
+    open: { 2: [2], 3: [4, 6], 4: [1], 5: [2, 3], 6: [4, 5, 6] },
   },
   {
     slug: "elmwood-weekend-boxes",
@@ -107,7 +109,7 @@ const LEAGUES: LeagueSeed[] = [
     firstStart: "20:00",
     currentRound: 2,
     currentWeek: 2,
-    open: { 3: [1], 4: [4, 6], 6: [2, 5] },
+    open: { 3: [1], 4: [4, 5], 6: [2, 6] },
   },
 ];
 
@@ -322,4 +324,32 @@ export async function syncClubPlaces(db: DataSource): Promise<void> {
       { area: seed.area, city: seed.city, latitude: seed.latitude, longitude: seed.longitude },
     );
   }
+}
+
+// Puts a seeded player in any spot of the seeded round that the list above says
+// is taken but that is empty, so a database seeded earlier matches a new one.
+export async function fillSeededSpots(db: DataSource): Promise<number> {
+  let filled = 0;
+  for (const seed of LEAGUES) {
+    const league = await db.manager.findOne(League, { where: { slug: seed.slug } });
+    if (!league) continue;
+    const round = await db.manager.findOne(Round, { where: { leagueId: league.id, status: "current" } });
+    if (!round || round.number !== seed.currentRound) continue;
+
+    const taken = new Set((await db.manager.find(Player)).map((p) => p.name));
+    const rand = random(`${seed.slug}:fill`);
+    const spots = await db.manager.find(Spot, { where: { roundId: round.id }, order: { level: "ASC", position: "ASC" } });
+    for (const spot of spots) {
+      if (spot.playerId || seed.open[spot.level]?.includes(spot.position)) continue;
+      let name = "";
+      do {
+        name = `${FIRST_NAMES[Math.floor(rand() * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(rand() * LAST_NAMES.length)]}`;
+      } while (taken.has(name));
+      taken.add(name);
+      const player = await db.manager.save(db.manager.create(Player, { name, clerkUserId: null, imageUrl: null }));
+      await db.manager.update(Spot, { id: spot.id }, { playerId: player.id });
+      filled += 1;
+    }
+  }
+  return filled;
 }

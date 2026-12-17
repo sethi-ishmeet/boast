@@ -4,7 +4,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { syncPicture } from "@/app/actions";
+import { syncAccount } from "@/app/actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,13 +35,16 @@ export function LeagueMenu({
   const { user } = useUser();
   const current = leagues.find((league) => league.slug === currentSlug);
 
-  // keeps the profile picture in step with the one on the sign-in account
+  // keeps the name and picture in step with the ones on the sign-in account
   const picture = user ? (user.hasImage ? user.imageUrl : null) : undefined;
+  const accountName = user ? [user.firstName, user.lastName].filter(Boolean).join(" ").trim() : undefined;
   useEffect(() => {
-    if (picture !== undefined && picture !== imageUrl) {
-      syncPicture().then(() => router.refresh());
+    const pictureChanged = picture !== undefined && picture !== imageUrl;
+    const nameChanged = Boolean(accountName) && accountName !== playerName;
+    if (pictureChanged || nameChanged) {
+      syncAccount().then(() => router.refresh());
     }
-  }, [picture, imageUrl, router]);
+  }, [picture, imageUrl, accountName, playerName, router]);
 
   return (
     <DropdownMenu>

@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import dataSource from "./data-source";
 import { League } from "./entities";
-import { seedLeagues, syncClubPlaces } from "./seed-leagues";
+import { fillSeededSpots, seedLeagues, syncClubPlaces } from "./seed-leagues";
 
 async function main(): Promise<void> {
   const reset = process.argv.includes("--reset");
@@ -12,7 +12,8 @@ async function main(): Promise<void> {
     }
     if ((await db.manager.count(League)) > 0) {
       await syncClubPlaces(db);
-      console.log("Leagues are already seeded.");
+      const filled = await fillSeededSpots(db);
+      console.log(`Leagues are already seeded.${filled ? ` Filled ${filled} spots.` : ""}`);
       return;
     }
     await seedLeagues(db);
