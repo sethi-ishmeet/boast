@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import { getLeagueView, myLeagues } from "@/lib/leagues";
 import { requirePlayer } from "@/lib/session";
 import { Notice } from "./notice";
+import { OpenSpots } from "./open-spots";
 import { RescheduleButton } from "./reschedule-button";
 import { RoundPicker } from "./round-picker";
 import { ScoreButton } from "./score-button";
@@ -101,6 +102,7 @@ export default async function LeaguePage({
             <section aria-label="Standings and results" className="min-w-0">
               <LevelTabs view={view} />
               <StandingsTable view={view} />
+              {view.round.status === "current" && <OpenSpots slug={slug} level={view.level} spotsLeft={view.spotsLeft} />}
               <ResultsGrid view={view} />
             </section>
           )}
