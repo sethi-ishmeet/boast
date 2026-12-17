@@ -1,7 +1,8 @@
-// Player ratings. One number per player that moves with every played match:
-// the share of games a player won is compared with the share expected from the
-// two ratings, and the difference moves both ratings by the same amount in
-// opposite directions. Walkovers and unplayed matches are not rated.
+// Player ratings. One number per player that moves with every match that has a
+// score, walkovers included: the share of games a player won is compared with
+// the share expected from the two ratings, and the difference moves both
+// ratings by the same amount in opposite directions. A match with no score is
+// not rated.
 
 export type RatingRules = {
   // rating a new player starts with, by the level they first join (level 1 first)
@@ -59,7 +60,7 @@ export function ratingChange(
   return Math.round(rules.k * (gamesFor / total - expectedShare(rating, opponent, rules)));
 }
 
-// Replays every played match in date order from each player's starting rating.
+// Replays every scored match in date order from each player's starting rating.
 export function computeRatings(
   starts: Map<string, number>,
   matches: RatedMatch[],

@@ -270,10 +270,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           <div className="mt-2 space-y-1.5">
             <p>A player starts at the rating of the first level they join.</p>
             <p>
-              After each played match the rating moves by how the games went against what the two ratings expected. Winning
-              3–0 moves it more than winning 3–2, and both players move by the same amount.
+              After each match with a score the rating moves by how the games went against what the two ratings expected.
+              Winning 3–0 moves it more than winning 3–2, and both players move by the same amount.
             </p>
-            <p>Walkovers are not rated. A rating is provisional until {profile.provisionalUntil} matches are rated.</p>
+            <p>
+              A walkover counts like any other score. A rating is provisional until {profile.provisionalUntil} matches are
+              rated.
+            </p>
           </div>
         </details>
       </main>

@@ -16,7 +16,7 @@ Live: https://boast-squash.vercel.app
 - **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
 - **Rounds end by themselves.** After the last match night, unplayed matches become "No game", each level is ranked, the top player moves up, the bottom player moves down, and the next round is drawn.
 - **Player profiles.** Every player has a page that anyone with the link can open: picture, rating, rank, record, leagues, matches with the rating change for each, and rounds played.
-- **Ratings.** A player starts at the rating of the first level they join. Each played match moves both players' ratings by how the games went against what the ratings expected. Walkovers are not rated. A rating is provisional until five matches are rated. Saving or changing a score moves the rating straight away.
+- **Ratings.** A player starts at the rating of the first level they join. Each match with a score, walkovers included, moves both players' ratings by how the games went against what the ratings expected. A rating is provisional until five matches are rated. Saving or changing a score moves the rating straight away.
 - **More than one league.** The menu switches between your leagues and shows how many scores are waiting in each.
 - **Phone layout.** Every screen works at phone width.
 
@@ -84,5 +84,5 @@ Where things are:
 Two decisions worth knowing:
 
 - **Matches are drawn between spots, not people.** Each level has six numbered spots and a fixed weekly draw between them. A player who joins mid-round takes an open spot and inherits its matches. An empty spot means no match that week.
-- **Ratings are not stored.** They are worked out from every played match each time they are shown, so they cannot drift from the scores.
+- **Ratings are not stored.** They are worked out from every match with a score each time they are shown, so they cannot drift from the scores.
 - **Dates use the club's time zone.** Match nights are stored as calendar dates and "today" is worked out in the club's time zone, because the server runs on UTC.

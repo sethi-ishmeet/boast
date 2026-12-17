@@ -24,7 +24,7 @@ export type ProfileMatch = {
   outcome: MatchOutcome;
   mine: number;
   theirs: number;
-  // rating after the match and how far it moved; walkovers are not rated
+  // rating after the match and how far it moved
   rating: number | null;
   change: number | null;
 };

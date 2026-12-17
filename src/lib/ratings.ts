@@ -33,8 +33,8 @@ export function spotHolders(spots: Spot[]): Map<string, string> {
   return holders;
 }
 
-// Ratings are not stored. They are worked out from every played match each
-// time, so entering or changing a score moves them straight away.
+// Ratings are not stored. They are worked out from every match with a score
+// each time, so entering or changing a score moves them straight away.
 export function ratingsFrom(data: LeagueData): Map<string, PlayerRating> {
   const firstNight = new Map(data.rounds.map((round) => [round.id, round.nights[0] ?? ""]));
   const holders = spotHolders(data.spots);
@@ -51,7 +51,8 @@ export function ratingsFrom(data: LeagueData): Map<string, PlayerRating> {
 
   const rated: RatedMatch[] = [];
   for (const match of data.matches) {
-    if (match.outcome !== "played") continue;
+    // every match with a score is rated, walkovers included
+    if (!match.outcome || match.outcome === "no_game") continue;
     const a = holders.get(`${match.roundId}:${match.level}:${match.spotA}`);
     const b = holders.get(`${match.roundId}:${match.level}:${match.spotB}`);
     if (!a || !b) continue;

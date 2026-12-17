@@ -201,7 +201,7 @@ describe.skipIf(!available)("leagues in the database", () => {
     });
   });
 
-  it("moves both ratings when a score is saved or changed, and not for a walkover", async () => {
+  it("moves both ratings when a score or a walkover is saved or changed", async () => {
     await reseed();
     const ana = await newPlayer("Ana");
     await joinLevel(NORTHGATE, 2, ana.id);
@@ -233,8 +233,11 @@ describe.skipIf(!available)("leagues in the database", () => {
     await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: loss });
     expect((await getProfile(ana.id))?.rating).toBeLessThan(1650);
 
+    // a walkover is a 3–0 like any other, so it rates the same as the 3–0 win above
     const walkover = await recordScoreWithRating(ana.id, { matchId: match.id, mode: "walkover", absent: "opponent", reason: "no_show" });
-    expect((await getProfile(ana.id))?.rating).toBe(1650);
+    const afterWalkover = await getProfile(ana.id);
+    expect(afterWalkover?.rating).toBe(after?.rating);
+    expect(afterWalkover?.rated).toBe(1);
     expect(walkover.ok && walkover.message.startsWith("Walkover saved. You get a 3–0 against Omar Haddad.")).toBe(true);
   });
 
