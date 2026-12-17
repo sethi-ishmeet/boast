@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
-import { formatDay, ordinal } from "@/lib/dates";
+import { formatDay, formatShort, ordinal } from "@/lib/dates";
 import { getProfile } from "@/lib/profiles";
 import type { ProfileMatch } from "@/lib/profiles";
 import { getPlayer } from "@/lib/session";
@@ -122,13 +122,19 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <p className="mt-2 text-sm text-neutral-600">Not in a league right now.</p>
           ) : (
             <div className="-mx-5 mt-2 overflow-x-auto px-5">
-              <table className="w-full min-w-[480px] text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                     <th className="py-2 font-medium">League</th>
-                    <th className="w-20 py-2 font-medium">Level</th>
-                    <th className="w-28 py-2 font-medium">Place in level</th>
-                    <th className="w-32 py-2 font-medium">Rating rank</th>
+                    <th className="w-16 py-2 font-medium sm:w-20">Level</th>
+                    <th className="w-20 py-2 font-medium sm:w-28">
+                      <span className="sm:hidden">Place</span>
+                      <span className="hidden sm:inline">Place in level</span>
+                    </th>
+                    <th className="w-20 py-2 font-medium sm:w-32">
+                      <span className="sm:hidden">Rank</span>
+                      <span className="hidden sm:inline">Rating rank</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -156,24 +162,27 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <p className="mt-2 text-sm text-neutral-600">No matches played yet.</p>
           ) : (
             <div className="-mx-5 mt-2 overflow-x-auto px-5">
-              <table className="w-full min-w-[520px] text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
-                    <th className="w-28 py-2 font-medium">Date</th>
+                    <th className="w-14 py-2 font-medium sm:w-28">Date</th>
                     <th className="py-2 font-medium">Opponent</th>
-                    <th className="w-28 py-2 font-medium">Result</th>
-                    <th className="w-28 py-2 text-right font-medium">Rating</th>
+                    <th className="w-20 py-2 font-medium sm:w-28">Result</th>
+                    <th className="w-20 py-2 text-right font-medium sm:w-28">Rating</th>
                   </tr>
                 </thead>
                 <tbody>
                   {profile.matches.slice(0, 15).map((match) => (
                     <tr key={match.id} className="border-b border-neutral-100">
-                      <td className="py-2.5 whitespace-nowrap text-neutral-600">{formatDay(match.date)}</td>
+                      <td className="py-2.5 whitespace-nowrap text-neutral-600">
+                        <span className="sm:hidden">{formatShort(match.date)}</span>
+                        <span className="hidden sm:inline">{formatDay(match.date)}</span>
+                      </td>
                       <td className="py-2.5">
                         <Link href={`/players/${match.opponentId}`} className="font-medium underline-offset-4 hover:underline">
                           {match.opponent}
                         </Link>
-                        <span className="ml-2 text-xs text-neutral-500">{match.league}</span>
+                        <span className="ml-2 hidden text-xs text-neutral-500 sm:inline">{match.league}</span>
                       </td>
                       <td className="py-2.5 whitespace-nowrap">{result(match)}</td>
                       <td className="py-2.5 text-right whitespace-nowrap tabular-nums">
@@ -184,7 +193,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                             {match.rating}
                             <span
                               className={cn(
-                                "ml-2 inline-block w-9 text-xs",
+                                "ml-1.5 inline-block w-7 text-xs sm:ml-2 sm:w-9",
                                 match.change > 0 && "text-emerald-700",
                                 match.change < 0 && "text-orange-700",
                                 match.change === 0 && "text-neutral-500",
@@ -207,13 +216,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           <section className="mt-10">
             <h2 className="text-sm font-semibold">Rounds</h2>
             <div className="-mx-5 mt-2 overflow-x-auto px-5">
-              <table className="w-full min-w-[480px] text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                     <th className="py-2 font-medium">Round</th>
-                    <th className="w-20 py-2 font-medium">Level</th>
-                    <th className="w-24 py-2 font-medium">Finished</th>
-                    <th className="w-28 py-2 font-medium">Result</th>
+                    <th className="w-16 py-2 font-medium sm:w-20">Level</th>
+                    <th className="w-[68px] py-2 font-medium sm:w-24">Finished</th>
+                    <th className="w-[88px] py-2 font-medium sm:w-28">Result</th>
                   </tr>
                 </thead>
                 <tbody>
