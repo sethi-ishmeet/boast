@@ -324,6 +324,10 @@ describe.skipIf(!available)("leagues in the database", () => {
     expect(view.partners.some((p) => p.face.id === ana.id)).toBe(false);
     expect(view.partners.some((p) => ["Elmwood Community Centre", "Campus Sports Centre"].includes(p.club))).toBe(false);
     expect(view.partners.some((p) => p.face.id === ben.id)).toBe(false);
+    // the full list has everyone in the city, open or not, and only open players can be asked
+    expect(view.everyone.length).toBeGreaterThan(view.partners.length);
+    expect(view.everyone.find((p) => p.face.id === ben.id)).toMatchObject({ open: false });
+    expect(view.partners.every((p) => p.open)).toBe(true);
     // three recommendations, and none is a worse fit than a player left out of them
     expect(view.recommended).toHaveLength(3);
     const fit = (p: { gap: number; sameClub: boolean }) => Math.abs(p.gap) + (p.sameClub ? 0 : 25);

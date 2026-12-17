@@ -76,9 +76,11 @@ function Person({ ask }: { ask: HitAsk }) {
   );
 }
 
-export default async function PartnersPage() {
+export default async function PartnersPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const player = await requirePlayer();
   const view = await getPartnerView(player.id);
+  const all = (await searchParams).show === "all";
+  const list = all ? view.everyone : view.partners;
 
   return (
     <>
@@ -159,6 +161,28 @@ export default async function PartnersPage() {
 
         <section className="mt-10">
           <h2 className="text-sm font-semibold">Players near your rating</h2>
+          {view.inLeague && (
+            <nav aria-label="Which players to show" className="mt-3 flex gap-1 border-b border-neutral-200">
+              {[
+                { href: "/partners", label: `Open to a hit (${view.partners.length})`, on: !all },
+                { href: "/partners?show=all", label: `All players (${view.everyone.length})`, on: all },
+              ].map((tab) => (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  scroll={false}
+                  aria-current={tab.on ? "page" : undefined}
+                  className={
+                    tab.on
+                      ? "-mb-px border-b-2 border-neutral-950 px-3 py-2 text-sm font-medium text-neutral-950"
+                      : "-mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-neutral-500 hover:text-neutral-900"
+                  }
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
+          )}
           {!view.inLeague ? (
             <div className="mt-3 text-sm">
               <p className="text-neutral-700">Join a league to see players near you.</p>
@@ -166,8 +190,10 @@ export default async function PartnersPage() {
                 Join a league
               </Link>
             </div>
-          ) : view.partners.length === 0 ? (
-            <p className="mt-3 text-sm text-neutral-700">No one in your city is open to a hit right now.</p>
+          ) : list.length === 0 ? (
+            <p className="mt-4 text-sm text-neutral-700">
+              {all ? "No other players in your city yet." : "No one in your city is open to a hit right now."}
+            </p>
           ) : (
             <table className="mt-2 w-full text-sm">
               <thead>
@@ -179,7 +205,7 @@ export default async function PartnersPage() {
                 </tr>
               </thead>
               <tbody>
-                {view.partners.map((partner) => (
+                {list.map((partner) => (
                   <tr key={partner.face.id} className="border-b border-neutral-100">
                     <td className="py-2.5">
                       <span className="flex items-center gap-2.5">
@@ -201,13 +227,17 @@ export default async function PartnersPage() {
                     </td>
                     <td className="hidden py-2.5 pl-5 text-neutral-700 md:table-cell">{partner.note}</td>
                     <td className="py-2.5 text-right">
-                      <AskButton
-                        toId={partner.face.id}
-                        name={shortName(partner.face.name)}
-                        today={view.today}
-                        lastDay={view.lastDay}
-                        asked={partner.asked}
-                      />
+                      {partner.open ? (
+                        <AskButton
+                          toId={partner.face.id}
+                          name={shortName(partner.face.name)}
+                          today={view.today}
+                          lastDay={view.lastDay}
+                          asked={partner.asked}
+                        />
+                      ) : (
+                        <span className="text-xs whitespace-nowrap text-neutral-400">Not open</span>
+                      )}
                     </td>
                   </tr>
                 ))}
