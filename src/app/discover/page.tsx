@@ -9,9 +9,8 @@ export default async function DiscoverPage() {
 
   return (
     <>
-      <AppHeader player={player} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Join a league</h1>
+      <AppHeader player={player} wide />
+      <main className="flex-1">
         <LeagueBrowser leagues={leagues} />
       </main>
     </>

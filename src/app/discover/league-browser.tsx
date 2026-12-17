@@ -52,7 +52,7 @@ function Cards({
   onHover: (slug: string | null) => void;
 }) {
   return (
-    <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+    <ul className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
       {cards.map((card) => (
         <LeagueCard
           key={card.slug}
@@ -208,8 +208,10 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
   }
 
   return (
-    <div className="mt-6">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="lg:grid lg:grid-cols-2">
+      <div className="px-5 py-8 lg:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Join a league</h1>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <Input
           type="search"
           value={search}
@@ -269,7 +271,7 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
           aria-label="Sort"
           value={sort}
           onChange={(event) => setSort(event.target.value as Sort)}
-          className={`${selectClass} lg:ml-auto`}
+          className={selectClass}
         >
           {place && <option value="near">Nearest first</option>}
           <option value="next">Next match first</option>
@@ -301,8 +303,7 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-        <div className={cn(view === "map" && "hidden lg:block")}>
+        <div className={cn("mt-6", view === "map" && "hidden lg:block")}>
           {open.length > 0 ? (
             <>
               <p className="text-sm text-neutral-500">
@@ -337,10 +338,11 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
           )}
         </div>
 
-        <div className={cn(view === "list" && "hidden lg:block")}>
-          <div className="h-[62vh] min-h-[360px] overflow-hidden rounded-xl border border-neutral-200 lg:sticky lg:top-6 lg:h-[calc(100vh-7rem)] lg:max-h-[680px]">
-            <LeagueMap pins={pins} me={place} active={active} onSelect={selectPin} refreshKey={view} />
-          </div>
+      </div>
+
+      <div className={cn("px-5 pb-8 lg:block lg:p-0", view === "list" && "hidden")}>
+        <div className="h-[62vh] min-h-[360px] overflow-hidden rounded-xl border border-neutral-200 lg:sticky lg:top-0 lg:h-screen lg:rounded-none lg:border-0 lg:border-l">
+          <LeagueMap pins={pins} me={place} active={active} onSelect={selectPin} refreshKey={view} />
         </div>
       </div>
     </div>

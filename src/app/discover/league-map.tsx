@@ -99,5 +99,5 @@ export default function LeagueMap({
     }
   }, [active, pins]);
 
-  return <div ref={element} role="region" aria-label="Map of clubs" className="isolate z-0 h-full w-full rounded-xl" />;
+  return <div ref={element} role="region" aria-label="Map of clubs" className="isolate z-0 h-full w-full" />;
 }

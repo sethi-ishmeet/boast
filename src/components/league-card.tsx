@@ -55,13 +55,14 @@ export function LeagueCard({
       </div>
       <div className="min-w-0 flex-1">
         {children}
-        <p className="mt-0.5 truncate text-sm text-neutral-600">
-          {card.club} · {card.area}
+        <p className="mt-0.5 truncate text-sm text-neutral-700">{card.club}</p>
+        <p className="truncate text-xs text-neutral-500">
+          {card.area}
           {card.city && `, ${card.city}`}
+          {distance && <span className="font-medium text-neutral-800"> · {distance} away</span>}
         </p>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="truncate text-xs text-neutral-500">
-            {distance && <span className="font-medium text-neutral-800">{distance} away · </span>}
             Round {card.round}, week {card.week} of {card.weeks}
           </span>
           <SpotsPill card={card} />

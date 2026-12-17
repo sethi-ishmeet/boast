@@ -3,11 +3,26 @@ import { myLeagues } from "@/lib/leagues";
 import { LeagueMenu } from "./league-menu";
 import { Logo } from "./logo";
 
-export async function AppHeader({ player, currentSlug }: { player: Player; currentSlug?: string }) {
+export async function AppHeader({
+  player,
+  currentSlug,
+  wide,
+}: {
+  player: Player;
+  currentSlug?: string;
+  // full-width pages line the header up with the page edges
+  wide?: boolean;
+}) {
   const leagues = await myLeagues(player.id);
   return (
     <header className="border-b border-neutral-200">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-5">
+      <div
+        className={
+          wide
+            ? "flex h-14 w-full items-center justify-between gap-4 px-5 lg:px-8"
+            : "mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-5"
+        }
+      >
         <Logo href="/league" />
         <LeagueMenu
           playerName={player.name}
