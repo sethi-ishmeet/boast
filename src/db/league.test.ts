@@ -3,6 +3,7 @@ import { Client } from "pg";
 import { DataSource, In } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db";
+import { formatRating } from "@/rules";
 import { addDays, todayIn } from "@/lib/dates";
 import { getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
 import { getProfile } from "@/lib/profiles";
@@ -211,27 +212,27 @@ describe.skipIf(!available)("leagues in the database", () => {
 
     const before = await getProfile(ana.id);
     const omarBefore = await getProfile(omarId);
-    expect(before).toMatchObject({ rating: 1650, rated: 0, provisional: true });
+    expect(before).toMatchObject({ rating: 450, rated: 0, provisional: true });
     expect(before?.leagues[0]).toMatchObject({ level: 2, place: 6, inLevel: 6 });
 
     const win = [[11, 7], [11, 5], [11, 9], [null, null], [null, null]] as [number | null, number | null][];
     const saved = await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: win });
     const after = await getProfile(ana.id);
     const omarAfter = await getProfile(omarId);
-    expect(after?.rating).toBeGreaterThan(1650);
+    expect(after?.rating).toBeGreaterThan(450);
     expect(saved).toEqual({
       ok: true,
-      message: `Score saved. You beat Omar Haddad 3–0. Your rating: 1650 → ${after?.rating}.`,
+      message: `Score saved. You beat Omar Haddad 3–0. Your rating: 4.50 → ${formatRating(after?.rating ?? 0)}.`,
     });
-    expect((after?.rating ?? 0) - 1650).toBe((omarBefore?.rating ?? 0) - (omarAfter?.rating ?? 0));
-    expect(after?.matches[0]).toMatchObject({ mine: 3, theirs: 0, change: (after?.rating ?? 0) - 1650 });
+    expect((after?.rating ?? 0) - 450).toBe((omarBefore?.rating ?? 0) - (omarAfter?.rating ?? 0));
+    expect(after?.matches[0]).toMatchObject({ mine: 3, theirs: 0, change: (after?.rating ?? 0) - 450 });
     expect(after?.matches[0].opponent).toMatchObject({ name: "Omar Haddad", illustrated: true });
     expect(after?.player).toMatchObject({ name: "Ana", illustrated: false });
     expect(after?.record).toEqual({ won: 1, lost: 0, gamesWon: 3, gamesLost: 0 });
 
     const loss = win.map(([a, b]) => [b, a]) as [number | null, number | null][];
     await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: loss });
-    expect((await getProfile(ana.id))?.rating).toBeLessThan(1650);
+    expect((await getProfile(ana.id))?.rating).toBeLessThan(450);
 
     // a walkover is a 3–0 like any other, so it rates the same as the 3–0 win above
     const walkover = await recordScoreWithRating(ana.id, { matchId: match.id, mode: "walkover", absent: "opponent", reason: "no_show" });

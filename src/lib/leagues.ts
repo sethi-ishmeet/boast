@@ -7,6 +7,7 @@ import { LEVELS, closeCurrentRound, isCatchUp, levelRecords, levelStandings, mat
 import { getRuleSet, isRoundOver } from "@/rules";
 import type { GameScore, MatchOutcome, MatchRecord, Movement } from "@/rules";
 import { formatShort, todayIn } from "./dates";
+import { loadLeagueData, ratingsFrom } from "./ratings";
 
 export type LeagueCard = {
   slug: string;
@@ -197,6 +198,8 @@ export type StandingRow = {
   playerId: string;
   name: string;
   face: AvatarPlayer;
+  // in hundredths, so 452 is 4.52
+  rating: number | null;
   isMe: boolean;
   played: number;
   gamesWon: number;
@@ -284,6 +287,7 @@ export async function getLeagueView(
     return id ? (names.get(id) ?? null) : null;
   };
 
+  const ratings = ratingsFrom(await loadLeagueData());
   const ranked = levelStandings(league, level, spots, matches);
   const standings: StandingRow[] = ranked.map((row) => {
     const spot = byKey.get(spotKey(level, row.spot));
@@ -301,6 +305,7 @@ export async function getLeagueView(
       playerId: spot?.playerId ?? "",
       name: nameAt(level, row.spot) ?? "",
       face: faceOf(spot?.playerId ?? ""),
+      rating: ratings.get(spot?.playerId ?? "")?.rating ?? null,
       isMe: spot?.playerId === playerId,
       played: row.played,
       gamesWon: row.gamesWon,
@@ -386,7 +391,15 @@ export type PublicStandings = {
   league: string;
   level: number;
   round: number;
-  rows: { place: number; name: string; played: number; gamesWon: number; move: "up" | "down" | null }[];
+  rows: {
+    place: number;
+    name: string;
+    face: AvatarPlayer;
+    rating: number | null;
+    played: number;
+    gamesWon: number;
+    move: "up" | "down" | null;
+  }[];
 };
 
 // Standings shown to signed-out visitors: the league playing next. Names are
@@ -410,6 +423,8 @@ export async function getPublicStandings(level = 2): Promise<PublicStandings | n
     rows: view.standings.map((row) => ({
       place: row.place,
       name: short(row.name),
+      face: row.face,
+      rating: row.rating,
       played: row.played,
       gamesWon: row.gamesWon,
       move: row.move,

@@ -1,8 +1,12 @@
-// Player ratings. One number per player that moves with every match that has a
-// score, walkovers included: the share of games a player won is compared with
-// the share expected from the two ratings, and the difference moves both
-// ratings by the same amount in opposite directions. A match with no score is
-// not rated.
+// Player ratings, on the 1.5 to 7 scale squash clubs use. They are this app's
+// own ratings, worked out as below, and are not Club Locker ratings.
+//
+// One number per player moves with every match that has a score: the share of
+// games a player won is compared with the share expected from the two ratings,
+// and the difference moves both ratings by the same amount in opposite
+// directions. A match with no score is not rated.
+//
+// Ratings are kept as whole hundredths, so 4.52 is stored as 452.
 
 export type RatingRules = {
   // rating a new player starts with, by the level they first join (level 1 first)
@@ -13,14 +17,30 @@ export type RatingRules = {
   scale: number;
   // rated matches before a rating stops being provisional
   provisionalUntil: number;
+  // a rating never leaves this range
+  min: number;
+  max: number;
 };
 
 export const ratingRules: RatingRules = {
-  startByLevel: [1750, 1650, 1550, 1450, 1350, 1250],
-  k: 32,
-  scale: 400,
+  startByLevel: [500, 450, 400, 350, 300, 250],
+  k: 16,
+  scale: 200,
   provisionalUntil: 5,
+  min: 150,
+  max: 750,
 };
+
+// 452 -> "4.52"
+export function formatRating(rating: number): string {
+  return (rating / 100).toFixed(2);
+}
+
+// 8 -> "+0.08", -16 -> "−0.16", 0 -> "0.00"
+export function formatChange(change: number): string {
+  const size = (Math.abs(change) / 100).toFixed(2);
+  return change > 0 ? `+${size}` : change < 0 ? `−${size}` : size;
+}
 
 export type RatedMatch = { id: string; date: string; a: string; b: string; gamesA: number; gamesB: number };
 
@@ -104,8 +124,8 @@ export function computeRatings(
       after: b.rating - change,
       change: -change,
     });
-    a.rating += change;
-    b.rating -= change;
+    a.rating = Math.min(rules.max, Math.max(rules.min, a.rating + change));
+    b.rating = Math.min(rules.max, Math.max(rules.min, b.rating - change));
     a.rated += 1;
     b.rated += 1;
   }

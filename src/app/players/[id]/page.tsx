@@ -9,6 +9,7 @@ import { getProfile } from "@/lib/profiles";
 import type { ProfileMatch } from "@/lib/profiles";
 import { getPlayer } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { formatChange, formatRating, ratingRules } from "@/rules";
 import { RatingChart } from "./rating-chart";
 
 function result(match: ProfileMatch): string {
@@ -66,7 +67,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           <div>
             <div className="text-xs text-neutral-500">Rating</div>
             <div className="mt-1 flex items-baseline gap-2.5">
-              <span className="text-4xl font-semibold tracking-tight tabular-nums">{profile.rating}</span>
+              <span className="text-4xl font-semibold tracking-tight tabular-nums">{formatRating(profile.rating)}</span>
               {profile.provisional && (
                 <span className="inline-flex items-center gap-1 self-center">
                   <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">Provisional</span>
@@ -148,7 +149,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                     <th className="w-14 py-2 font-medium sm:w-28">Date</th>
                     <th className="py-2 font-medium">Opponent</th>
                     <th className="w-20 py-2 font-medium sm:w-28">Result</th>
-                    <th className="w-20 py-2 text-right font-medium sm:w-28">Rating</th>
+                    <th className="w-24 py-2 text-right font-medium sm:w-32">Rating</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -176,16 +177,16 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                           <span className="text-neutral-400">Not rated</span>
                         ) : (
                           <>
-                            {match.rating}
+                            {formatRating(match.rating)}
                             <span
                               className={cn(
-                                "ml-1.5 inline-block w-7 text-xs sm:ml-2 sm:w-9",
+                                "ml-1.5 inline-block w-9 text-xs sm:ml-2 sm:w-10",
                                 match.change > 0 && "text-emerald-700",
                                 match.change < 0 && "text-orange-700",
                                 match.change === 0 && "text-neutral-500",
                               )}
                             >
-                              {match.change > 0 ? `+${match.change}` : match.change === 0 ? "0" : `−${Math.abs(match.change)}`}
+                              {formatChange(match.change)}
                             </span>
                           </>
                         )}
@@ -241,10 +242,18 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
         <details className="mt-10 text-sm text-neutral-600">
           <summary className="cursor-pointer font-medium text-neutral-900">How ratings work</summary>
           <div className="mt-2 space-y-1.5">
-            <p>A player starts at the rating of the first level they join.</p>
+            <p>
+              This is Boast&apos;s own rating. It uses the {formatRating(ratingRules.min)} to 7 scale that squash clubs know,
+              but it is not your Club Locker rating.
+            </p>
+            <p>
+              A player starts at the rating of the first level they join: {formatRating(ratingRules.startByLevel[0])} in Level
+              1, and {formatRating(ratingRules.startByLevel[0] - ratingRules.startByLevel[1])} lower for each level below.
+            </p>
             <p>
               After each match with a score the rating moves by how the games went against what the two ratings expected.
-              Winning 3–0 moves it more than winning 3–2, and both players move by the same amount.
+              Winning 3–0 moves it more than winning 3–2, both players move by the same amount, and one match moves a
+              rating by at most {formatRating(ratingRules.k)}.
             </p>
             <p>A rating is provisional until {profile.provisionalUntil} matches are rated.</p>
           </div>

@@ -2,7 +2,7 @@ import { In } from "typeorm";
 import { getDb } from "@/db";
 import { League, Match, Player, Round, Spot } from "@/db/entities";
 import { matchIsOn } from "@/db/rounds";
-import { checkScore, getRuleSet, walkoverResult } from "@/rules";
+import { checkScore, formatRating, getRuleSet, walkoverResult } from "@/rules";
 import { ratingOf } from "./ratings";
 import type { GameInput } from "@/rules";
 
@@ -93,5 +93,5 @@ export async function recordScoreWithRating(playerId: string, input: ScoreInput)
   if (!result.ok) return result;
   const after = await ratingOf(playerId);
   if (before === null || after === null || before === after) return result;
-  return { ok: true, message: `${result.message} Your rating: ${before} → ${after}.` };
+  return { ok: true, message: `${result.message} Your rating: ${formatRating(before)} → ${formatRating(after)}.` };
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import type { LeagueView } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
+import { formatRating } from "@/rules";
 
 export function LevelTabs({ view }: { view: LeagueView }) {
   return (
@@ -46,6 +47,7 @@ export function StandingsTable({ view }: { view: LeagueView }) {
         <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
           <th className="w-8 py-2 font-medium">#</th>
           <th className="py-2 font-medium">Player</th>
+          <th className="hidden w-20 py-2 text-right font-medium sm:table-cell">Rating</th>
           <th className="w-14 py-2 text-right font-medium sm:w-16">Played</th>
           <th className="w-14 py-2 text-right font-medium sm:w-24">
             <span className="sm:hidden">Won</span>
@@ -65,6 +67,9 @@ export function StandingsTable({ view }: { view: LeagueView }) {
                   {row.isMe ? "You" : row.name}
                 </Link>
               </span>
+            </td>
+            <td className="hidden py-2.5 text-right tabular-nums text-neutral-600 sm:table-cell">
+              {row.rating === null ? "" : formatRating(row.rating)}
             </td>
             <td className="py-2.5 text-right tabular-nums">{row.played}</td>
             <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatChange, formatRating } from "@/rules";
 
 export type TrendPoint = { rating: number; change: number | null; detail: string };
 
@@ -42,10 +43,10 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
         {shown && (
           <>
             <div className="font-medium tabular-nums text-neutral-950">
-              {shown.rating}
+              {formatRating(shown.rating)}
               {shown.change !== null && (
                 <span className={shown.change > 0 ? "ml-1.5 text-emerald-700" : shown.change < 0 ? "ml-1.5 text-orange-700" : "ml-1.5 text-neutral-500"}>
-                  {shown.change > 0 ? `+${shown.change}` : shown.change < 0 ? `−${Math.abs(shown.change)}` : "0"}
+                  {formatChange(shown.change)}
                 </span>
               )}
             </div>
@@ -56,7 +57,7 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={`Rating from ${ratings[0]} to ${ratings[last]} over ${last} ${last === 1 ? "match" : "matches"}. Use the arrow keys to read each match.`}
+        aria-label={`Rating from ${formatRating(ratings[0])} to ${formatRating(ratings[last])} over ${last} ${last === 1 ? "match" : "matches"}. Use the arrow keys to read each match.`}
         tabIndex={0}
         onPointerMove={move}
         onPointerDown={move}

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { Avatar } from "@/components/avatar";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { getPublicStandings } from "@/lib/leagues";
+import { formatRating } from "@/rules";
 
 export default async function Home() {
   const { userId } = await auth();
@@ -43,7 +45,8 @@ export default async function Home() {
                 <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                   <th className="w-8 py-2 font-medium">#</th>
                   <th className="py-2 font-medium">Player</th>
-                  <th className="w-16 py-2 text-right font-medium">Played</th>
+                  <th className="w-16 py-2 text-right font-medium">Rating</th>
+                  <th className="hidden w-16 py-2 text-right font-medium sm:table-cell">Played</th>
                   <th className="w-24 py-2 text-right font-medium">Games won</th>
                   <th className="w-16 py-2 pl-4 font-medium">Move</th>
                 </tr>
@@ -52,8 +55,16 @@ export default async function Home() {
                 {standings.rows.map((row) => (
                   <tr key={row.place} className="border-b border-neutral-100 last:border-0">
                     <td className="py-2.5 tabular-nums text-neutral-500">{row.place}</td>
-                    <td className="py-2.5">{row.name}</td>
-                    <td className="py-2.5 text-right tabular-nums">{row.played}</td>
+                    <td className="py-2">
+                      <span className="flex items-center gap-2.5">
+                        <Avatar player={row.face} className="size-7 text-[10px]" />
+                        {row.name}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums text-neutral-600">
+                      {row.rating === null ? "" : formatRating(row.rating)}
+                    </td>
+                    <td className="hidden py-2.5 text-right tabular-nums sm:table-cell">{row.played}</td>
                     <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
                     <td className={row.move === "up" ? "py-2.5 pl-4 text-emerald-700" : "py-2.5 pl-4 text-orange-700"}>
                       {row.move === "up" ? "Up" : row.move === "down" ? "Down" : ""}

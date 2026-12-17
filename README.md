@@ -16,7 +16,7 @@ Live: https://boast-squash.vercel.app
 - **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
 - **Rounds end by themselves.** After the last match night, unplayed matches become "No game", each level is ranked, the top player moves up, the bottom player moves down, and the next round is drawn.
 - **Player profiles.** Every player has a page that anyone with the link can open: picture, rating, rank, record, leagues, matches with the rating change for each, and rounds played.
-- **Ratings.** A player starts at the rating of the first level they join. Each match with a score moves both players' ratings by how the games went against what the ratings expected. A rating is provisional until five matches are rated. Saving or changing a score moves the rating straight away.
+- **Ratings.** Shown on the 1.5 to 7 scale squash clubs use, for example 4.52. They are the app's own ratings, not Club Locker ratings. A player starts at the rating of the first level they join, from 5.00 in Level 1 down to 2.50 in Level 6. Each match with a score moves both players' ratings by how the games went against what the ratings expected. A rating is provisional until five matches are rated. Saving or changing a score moves the rating straight away.
 - **More than one league.** The menu switches between your leagues and shows how many scores are waiting in each.
 - **Phone layout.** Every screen works at phone width.
 
