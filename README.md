@@ -4,13 +4,12 @@ A web app for squash players in box leagues: find a league, take a spot in a lev
 
 Live: https://boast-squash.vercel.app
 
-I play in a Wednesday box league that runs on a shared spreadsheet. The rules in this app are that league's rules: standings by games won, walkovers, the 30-minute rule, levels of six, and one player up and one down each round.
-
 ## What works
 
 - **Sign up and sign in** with email or Google (Clerk). A new account gives its name first, filled in from Google when there is one.
 - **Join a league.** Six leagues, each with six levels of six spots. Search by club or area, filter by day, time and spots left, and sort. A full level cannot be picked. Two people cannot take the same spot.
 - **The league screen.** Your matches in date order, level tabs, standings and a results grid. A round picker shows finished rounds (read-only, with who moved up and down), the current round, and the next round's dates.
+- **Standings.** Ranked by total games won. Ties go to head-to-head, then to fewer games lost.
 - **Enter a score.** Best of five, games to 11, win by two. Wrong scores are caught with a message that says what is wrong. The form shows what the result does to your place before you save.
 - **Walkovers.** A no-show, or arriving over 30 minutes late, gives the other player a final 3–0. A cancelled match gives a 3–0 "for now" that a played score replaces.
 - **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
@@ -24,10 +23,9 @@ I play in a Wednesday box league that runs on a shared spreadsheet. The rules in
 - **No organiser tools.** Leagues, levels and schedules come from the seed. Nobody can create a league or move a player by hand.
 - **No leaving a league** once you have joined.
 - **One rule set.** The rules live in one rule set that the code reads (`src/rules/presets.ts`). Another league format would be a second preset. That is untested, because there is only one.
-- **Tie-break gap.** Ties go to head-to-head, as in my league. When the tied players have not met yet, the one who has lost fewer games ranks higher. That fallback is my own choice, not a league rule.
 - **"Around you" is wording only.** The app does not use your location yet. Search covers club and area.
 - **No reminders** by email or push.
-- **Tests cover the rule set only** (40 tests). Pages and database code are not tested.
+- **Pages are not tested.** The 46 tests cover the rule set, and joining, scoring and round rollover against Postgres.
 - **Sign-in runs on Clerk's development instance**, so Clerk's own forms carry a "Development mode" label.
 
 ## Run it locally
@@ -53,7 +51,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs the rule set tests |
+| `npm test` | Runs the tests. The database tests need the local Postgres running and are skipped without it |
 | `npm run db:seed -- --reset` | Empties the database and seeds it again |
 | `npm run db:generate -- src/db/migrations/Name` | Generates a migration from the entities |
 | `npm run db:migrate` | Runs pending migrations |
@@ -83,9 +81,3 @@ Two decisions worth knowing:
 
 - **Matches are drawn between spots, not people.** Each level has six numbered spots and a fixed weekly draw between them. A player who joins mid-round takes an open spot and inherits its matches. An empty spot means no match that week.
 - **Dates use the club's time zone.** Match nights are stored as calendar dates and "today" is worked out in the club's time zone, because the server runs on UTC.
-
-## Notes on the two hours
-
-- Before the clock I planned the product: screens, rules and a build order. I wrote no code for this repo. I also ran a throwaway trial of TypeORM with Next.js 16, on generic tables, to check they work together.
-- The first commit is the start of the timebox.
-- I built this with Claude Code. I made the product and design decisions and tested each feature as it landed.
