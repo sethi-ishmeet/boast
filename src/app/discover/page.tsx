@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { LeagueCard } from "@/components/league-card";
 import { listLeagues } from "@/lib/leagues";
@@ -19,7 +20,14 @@ export default async function DiscoverPage() {
         <ul className="mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {leagues.map((card) => (
             <LeagueCard key={card.slug} card={card}>
-              <h2 className="truncate text-[15px] font-semibold">{card.name}</h2>
+              <h2 className="truncate text-[15px] font-semibold">
+                <Link
+                  href={card.joinedLevel ? `/league/${card.slug}` : `/discover/${card.slug}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {card.name}
+                </Link>
+              </h2>
             </LeagueCard>
           ))}
         </ul>

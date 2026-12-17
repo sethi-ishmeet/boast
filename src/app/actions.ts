@@ -1,9 +1,12 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
+import { joinLevel } from "@/lib/leagues";
+import { requirePlayer } from "@/lib/session";
 
 export type FormState = { error?: string };
 
@@ -23,4 +26,18 @@ export async function saveName(_: FormState, formData: FormData): Promise<FormSt
     await db.manager.insert(Player, { clerkUserId: userId, name });
   }
   redirect("/league");
+}
+
+export async function joinLeague(_: FormState, formData: FormData): Promise<FormState> {
+  const player = await requirePlayer();
+  const slug = String(formData.get("slug") ?? "");
+  const level = Number(formData.get("level"));
+  if (!Number.isInteger(level) || level < 1) return { error: "Pick a level." };
+
+  const result = await joinLevel(slug, level, player.id);
+  if (!result.ok) {
+    revalidatePath(`/discover/${slug}`);
+    return { error: result.error };
+  }
+  redirect(`/league/${slug}?joined=${result.level}`);
 }
