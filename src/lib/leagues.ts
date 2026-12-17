@@ -2,7 +2,7 @@ import { In } from "typeorm";
 import { getDb } from "@/db";
 import { Club, League, Match, Player, Round, Spot } from "@/db/entities";
 import type { RoundStatus } from "@/db/entities";
-import { LEVELS, closeCurrentRound, levelRecords, levelStandings, matchIsOn, spotKey } from "@/db/rounds";
+import { LEVELS, closeCurrentRound, isCatchUp, levelRecords, levelStandings, matchIsOn, spotKey } from "@/db/rounds";
 import { getRuleSet, isRoundOver } from "@/rules";
 import type { GameScore, MatchOutcome, MatchRecord, Movement } from "@/rules";
 import { formatShort, todayIn } from "./dates";
@@ -109,7 +109,8 @@ export async function myLeagues(playerId: string): Promise<MyLeague[]> {
         (m.spotA === spot.position || m.spotB === spot.position) &&
         !m.outcome &&
         m.playedOn < today &&
-        matchIsOn(m, byKey.get(spotKey(m.level, m.spotA)), byKey.get(spotKey(m.level, m.spotB))),
+        matchIsOn(m, byKey.get(spotKey(m.level, m.spotA)), byKey.get(spotKey(m.level, m.spotB))) &&
+        !isCatchUp(m, byKey.get(spotKey(m.level, m.spotA)), byKey.get(spotKey(m.level, m.spotB))),
     ).length;
     result.push({ slug: league.slug, name: league.name, level: spot.level, toEnter });
   }
@@ -210,6 +211,8 @@ export type MyMatch = {
   games: GameScore[] | null;
   enteredBy: string | null;
   when: "past" | "today" | "future";
+  // its night passed before one of the two players joined the level
+  catchUp: boolean;
 };
 
 export type LeagueView = {
@@ -312,11 +315,9 @@ export async function getLeagueView(
     for (const match of matches) {
       if (match.level !== mySpot.level) continue;
       if (match.spotA !== mySpot.position && match.spotB !== mySpot.position) continue;
-      if (mySpot.joinedOn && match.playedOn < mySpot.joinedOn) continue;
       const side = match.spotA === mySpot.position ? "a" : "b";
       const opponentPosition = side === "a" ? match.spotB : match.spotA;
       const opponent = byKey.get(spotKey(mySpot.level, opponentPosition));
-      if (opponent?.playerId && !matchIsOn(match, mySpot, opponent)) continue;
       myMatches.push({
         id: match.id,
         week: match.week,
@@ -332,6 +333,7 @@ export async function getLeagueView(
         games: match.games ? match.games.map(([a, b]) => (side === "a" ? [a, b] : [b, a]) as GameScore) : null,
         enteredBy: match.enteredBy ? (match.enteredBy === playerId ? "You" : (names.get(match.enteredBy) ?? null)) : null,
         when: match.playedOn < today ? "past" : match.playedOn === today ? "today" : "future",
+        catchUp: isCatchUp(match, mySpot, opponent),
       });
     }
   }

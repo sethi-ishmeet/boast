@@ -16,9 +16,8 @@ export function resultText(match: MyMatch): { text: string; tone: "win" | "plain
     case "no_game":
       return { text: "No game", tone: "muted" };
     default:
-      return match.when === "past"
-        ? { text: "No score", tone: "warn" }
-        : { text: `${formatTime(match.startTime)} · ${match.court}`, tone: "muted" };
+      if (match.when !== "past") return { text: `${formatTime(match.startTime)} · ${match.court}`, tone: "muted" };
+      return match.catchUp ? { text: "Not played yet", tone: "muted" } : { text: "No score", tone: "warn" };
   }
 }
 
@@ -37,8 +36,8 @@ function Dot({ match }: { match: MyMatch }) {
       className={cn(
         "absolute left-[-5px] top-[7px] size-[11px] rounded-full border-2 bg-white",
         done && "border-neutral-950 bg-neutral-950",
-        !done && match.when === "past" && "border-orange-500",
-        !done && match.when !== "past" && "border-neutral-300",
+        !done && match.when === "past" && !match.catchUp && "border-orange-500",
+        !done && (match.when !== "past" || match.catchUp) && "border-neutral-300",
       )}
     />
   );
@@ -72,6 +71,7 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
 
   const allPlayed = matches.length > 0 && matches.every((match) => !match.opponent || match.outcome);
   const lastNight = round.nights[round.nights.length - 1];
+  const played = matches.filter((match) => match.opponent).length;
 
   return (
     <div className="mt-4">
@@ -133,7 +133,7 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
       )}
       {round.status === "current" && allPlayed && (
         <p className="mt-6 text-sm text-neutral-800">
-          All {matches.filter((match) => match.opponent).length} matches played. Round {round.number} ends{" "}
+          {played === 1 ? "Your match is played." : `All ${played} matches played.`} Round {round.number} ends{" "}
           {formatDay(lastNight)}.
         </p>
       )}

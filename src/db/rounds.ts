@@ -10,12 +10,15 @@ export function spotKey(level: number, position: number): string {
   return `${level}:${position}`;
 }
 
-// A match is on when both spots have a player and neither joined after it was due.
-export function matchIsOn(match: Match, a: Spot | undefined, b: Spot | undefined): boolean {
-  if (!a?.playerId || !b?.playerId) return false;
-  if (a.joinedOn && match.playedOn < a.joinedOn) return false;
-  if (b.joinedOn && match.playedOn < b.joinedOn) return false;
-  return true;
+// A match is on when both spots have a player. An empty spot means no match.
+export function matchIsOn(_match: Match, a: Spot | undefined, b: Spot | undefined): boolean {
+  return Boolean(a?.playerId && b?.playerId);
+}
+
+// A match whose night passed before one of its players joined the level. It can
+// still be played and scored any time before the round ends.
+export function isCatchUp(match: Match, a: Spot | undefined, b: Spot | undefined): boolean {
+  return Boolean((a?.joinedOn && match.playedOn < a.joinedOn) || (b?.joinedOn && match.playedOn < b.joinedOn));
 }
 
 export function levelRecords(level: number, spots: Spot[], matches: Match[]): { positions: number[]; records: MatchRecord[] } {
