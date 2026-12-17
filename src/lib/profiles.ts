@@ -40,10 +40,21 @@ export type ProfileRound = {
   movement: Movement | null;
 };
 
+export type HeadToHead = {
+  won: number;
+  lost: number;
+  gamesWon: number;
+  gamesLost: number;
+  last: { date: string; mine: number; theirs: number } | null;
+  next: { date: string; time: string } | null;
+};
+
 export type Profile = {
   player: AvatarPlayer;
   openToHit: boolean;
   hitNote: string | null;
+  // the signed-in viewer's record against this player, from the viewer's side
+  headToHead: HeadToHead | null;
   rating: number;
   rated: number;
   provisional: boolean;
@@ -60,7 +71,7 @@ export type Profile = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function getProfile(playerId: string): Promise<Profile | null> {
+export async function getProfile(playerId: string, viewerId: string | null = null): Promise<Profile | null> {
   if (!UUID.test(playerId)) return null;
   const data = await loadLeagueData();
   const player = data.players.find((p) => p.id === playerId);
@@ -175,11 +186,40 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
     })
     .sort((x, y) => x.league.localeCompare(y.league) || y.round - x.round);
 
+  let headToHead: HeadToHead | null = null;
+  if (viewerId && viewerId !== playerId) {
+    headToHead = { won: 0, lost: 0, gamesWon: 0, gamesLost: 0, last: null, next: null };
+    for (const match of data.matches) {
+      const a = holders.get(`${match.roundId}:${match.level}:${match.spotA}`);
+      const b = holders.get(`${match.roundId}:${match.level}:${match.spotB}`);
+      const viewerIsA = a === viewerId && b === playerId;
+      if (!viewerIsA && !(a === playerId && b === viewerId)) continue;
+      if (!match.outcome) {
+        const open = rounds.get(match.roundId)?.status === "current";
+        if (open && (!headToHead.next || match.playedOn < headToHead.next.date)) {
+          headToHead.next = { date: match.playedOn, time: match.startTime };
+        }
+        continue;
+      }
+      if (match.outcome === "no_game") continue;
+      const forViewer = viewerIsA ? match.gamesA : match.gamesB;
+      const against = viewerIsA ? match.gamesB : match.gamesA;
+      headToHead.gamesWon += forViewer;
+      headToHead.gamesLost += against;
+      if (forViewer > against) headToHead.won += 1;
+      else headToHead.lost += 1;
+      if (!headToHead.last || match.playedOn > headToHead.last.date) {
+        headToHead.last = { date: match.playedOn, mine: forViewer, theirs: against };
+      }
+    }
+  }
+
   const start = mine?.history[0]?.before ?? mine?.rating ?? ratingRules.startByLevel[ratingRules.startByLevel.length - 1];
   return {
     player: faces.get(player.id) as AvatarPlayer,
     openToHit: player.openToHit,
     hitNote: player.hitNote,
+    headToHead,
     rating: mine?.rating ?? start,
     rated: mine?.rated ?? 0,
     provisional: mine?.provisional ?? true,

@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
 import { Info } from "@/components/info";
 import { Logo } from "@/components/logo";
-import { formatDay, formatShort, ordinal } from "@/lib/dates";
+import { formatDay, formatShort, formatTime, ordinal } from "@/lib/dates";
 import { getProfile } from "@/lib/profiles";
 import type { ProfileMatch } from "@/lib/profiles";
 import { getPlayer } from "@/lib/session";
@@ -30,9 +30,9 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const profile = await getProfile(id);
-  if (!profile) notFound();
   const { userId, player: viewer } = await getPlayer();
+  const profile = await getProfile(id, viewer?.id ?? null);
+  if (!profile) notFound();
   const isMe = viewer?.id === profile.player.id;
 
   return (
@@ -67,6 +67,36 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             )}
           </div>
         </div>
+
+        {profile.headToHead && (
+          <section aria-labelledby="head-to-head" className="mt-6 rounded-xl bg-neutral-50 px-4 py-3 text-sm">
+            <h2 id="head-to-head" className="font-semibold">
+              You and {profile.player.name.split(" ")[0]}
+            </h2>
+            {profile.headToHead.last ? (
+              <p className="mt-1 text-neutral-700">
+                Matches{" "}
+                <span className="font-medium tabular-nums text-neutral-950">
+                  {profile.headToHead.won}–{profile.headToHead.lost}
+                </span>{" "}
+                · Games{" "}
+                <span className="font-medium tabular-nums text-neutral-950">
+                  {profile.headToHead.gamesWon}–{profile.headToHead.gamesLost}
+                </span>{" "}
+                · Last met {formatDay(profile.headToHead.last.date)}, you{" "}
+                {profile.headToHead.last.mine > profile.headToHead.last.theirs ? "won" : "lost"} {profile.headToHead.last.mine}–
+                {profile.headToHead.last.theirs}
+              </p>
+            ) : (
+              <p className="mt-1 text-neutral-700">You have not played each other yet.</p>
+            )}
+            {profile.headToHead.next && (
+              <p className="mt-1 text-neutral-700">
+                Next match {formatDay(profile.headToHead.next.date)} at {formatTime(profile.headToHead.next.time)}
+              </p>
+            )}
+          </section>
+        )}
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-6 rounded-2xl border border-neutral-200 p-5">
           <div>

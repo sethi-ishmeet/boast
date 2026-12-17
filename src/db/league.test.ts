@@ -251,6 +251,11 @@ describe.skipIf(!available)("leagues in the database", () => {
     expect(after?.matches[0].opponent).toMatchObject({ name: "Omar Haddad", illustrated: true });
     expect(after?.player).toMatchObject({ name: "Ana", illustrated: false });
     expect(after?.record).toEqual({ won: 1, lost: 0, gamesWon: 3, gamesLost: 0 });
+    // head-to-head is from the viewer's side, and absent on your own profile or when signed out
+    expect((await getProfile(omarId, ana.id))?.headToHead).toMatchObject({ won: 1, lost: 0, gamesWon: 3, gamesLost: 0, next: null });
+    expect((await getProfile(ana.id, omarId))?.headToHead).toMatchObject({ won: 0, lost: 1, gamesWon: 0, gamesLost: 3 });
+    expect((await getProfile(ana.id, ana.id))?.headToHead).toBeNull();
+    expect((await getProfile(omarId))?.headToHead).toBeNull();
 
     const loss = win.map(([a, b]) => [b, a]) as [number | null, number | null][];
     await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: loss });
