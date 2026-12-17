@@ -50,7 +50,7 @@ export type Profile = {
   rankedPlayers: number;
   record: { won: number; lost: number; gamesWon: number; gamesLost: number };
   // rating at the start and after each rated match, oldest first
-  trend: { rating: number; change: number | null; detail: string }[];
+  trend: { rating: number; change: number | null; date: string | null; detail: string }[];
   leagues: ProfileLeague[];
   matches: ProfileMatch[];
   rounds: ProfileRound[];
@@ -184,10 +184,11 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
     rankedPlayers: overall.length,
     record,
     trend: [
-      { rating: start, change: null, detail: "Starting rating" },
+      { rating: start, change: null, date: null, detail: "Starting rating" },
       ...(mine?.history ?? []).map((step) => ({
         rating: step.after,
         change: step.change,
+        date: formatShort(step.date),
         detail: `${formatShort(step.date)} · ${step.gamesFor > step.gamesAgainst ? "Won" : "Lost"} ${step.gamesFor}–${step.gamesAgainst} v ${faces.get(step.opponent)?.name ?? ""}`,
       })),
     ],
