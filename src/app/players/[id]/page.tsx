@@ -60,6 +60,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 : "Not in a league right now"}
               {isMe && " · You"}
             </p>
+            {profile.openToHit && (
+              <p className="mt-0.5 text-sm text-emerald-700">
+                Open to a hit{profile.hitNote && <span className="text-neutral-600"> · {profile.hitNote}</span>}
+              </p>
+            )}
           </div>
         </div>
 

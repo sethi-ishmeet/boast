@@ -42,6 +42,8 @@ export type ProfileRound = {
 
 export type Profile = {
   player: AvatarPlayer;
+  openToHit: boolean;
+  hitNote: string | null;
   rating: number;
   rated: number;
   provisional: boolean;
@@ -176,6 +178,8 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
   const start = mine?.history[0]?.before ?? mine?.rating ?? ratingRules.startByLevel[ratingRules.startByLevel.length - 1];
   return {
     player: faces.get(player.id) as AvatarPlayer,
+    openToHit: player.openToHit,
+    hitNote: player.hitNote,
     rating: mine?.rating ?? start,
     rated: mine?.rated ?? 0,
     provisional: mine?.provisional ?? true,

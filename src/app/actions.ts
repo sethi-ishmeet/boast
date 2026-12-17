@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
 import { joinLevel } from "@/lib/leagues";
+import { answerHit, askToHit, setOpenToHit } from "@/lib/partners";
+import type { ActionResult } from "@/lib/partners";
 import { rescheduleMatch } from "@/lib/reschedule";
 import type { RescheduleInput, RescheduleResult } from "@/lib/reschedule";
 import { recordScoreWithRating } from "@/lib/scores";
@@ -77,5 +79,26 @@ export async function reschedule(input: RescheduleInput): Promise<RescheduleResu
   const player = await requirePlayer();
   const result = await rescheduleMatch(player.id, input);
   if (result.ok) revalidatePath("/league/[slug]", "page");
+  return result;
+}
+
+export async function saveOpenToHit(open: boolean, note: string): Promise<ActionResult> {
+  const player = await requirePlayer();
+  const result = await setOpenToHit(player.id, open, note);
+  if (result.ok) revalidatePath("/partners");
+  return result;
+}
+
+export async function sendHitAsk(input: { toId: string; date: string; time: string; note: string }): Promise<ActionResult> {
+  const player = await requirePlayer();
+  const result = await askToHit(player.id, input);
+  if (result.ok) revalidatePath("/partners");
+  return result;
+}
+
+export async function answerHitAsk(requestId: string, accept: boolean): Promise<ActionResult> {
+  const player = await requirePlayer();
+  const result = await answerHit(player.id, requestId, accept);
+  if (result.ok) revalidatePath("/partners");
   return result;
 }

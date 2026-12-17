@@ -88,6 +88,13 @@ export class Player {
 
   @Column({ type: "text", name: "image_url", nullable: true })
   imageUrl: string | null;
+
+  // open to an extra hit outside league matches, and when they are free
+  @Column({ type: "boolean", name: "open_to_hit", default: false })
+  openToHit: boolean;
+
+  @Column({ type: "text", name: "hit_note", nullable: true })
+  hitNote: string | null;
 }
 
 @Entity({ name: "spot" })
@@ -202,4 +209,39 @@ export class Email {
   sentAt: Date | null;
 }
 
-export const entities = [Club, League, Round, Player, Spot, Match, Email];
+export type HitStatus = "pending" | "accepted" | "declined";
+
+// One player asking another for a hit at a day and time. One ask, one answer.
+@Entity({ name: "hit_request" })
+@Index(["toPlayerId", "status"])
+@Index(["fromPlayerId"])
+export class HitRequest {
+  @PrimaryGeneratedColumn("uuid")
+  id: string;
+
+  @Column({ type: "uuid", name: "from_player_id" })
+  fromPlayerId: string;
+
+  @Column({ type: "uuid", name: "to_player_id" })
+  toPlayerId: string;
+
+  @Column({ type: "text", name: "play_date" })
+  playDate: string;
+
+  @Column({ type: "text", name: "start_time" })
+  startTime: string;
+
+  @Column({ type: "text", nullable: true })
+  note: string | null;
+
+  @Column({ type: "text", default: "pending" })
+  status: HitStatus;
+
+  @Column({ type: "timestamptz", name: "created_at", default: () => "now()" })
+  createdAt: Date;
+
+  @Column({ type: "timestamptz", name: "answered_at", nullable: true })
+  answeredAt: Date | null;
+}
+
+export const entities = [Club, League, Round, Player, Spot, Match, Email, HitRequest];

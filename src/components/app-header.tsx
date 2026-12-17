@@ -1,5 +1,6 @@
 import type { Player } from "@/db/entities";
 import { myLeagues } from "@/lib/leagues";
+import { pendingAsks } from "@/lib/partners";
 import { LeagueMenu } from "./league-menu";
 import { Logo } from "./logo";
 
@@ -13,7 +14,7 @@ export async function AppHeader({
   // full-width pages line the header up with the page edges
   wide?: boolean;
 }) {
-  const leagues = await myLeagues(player.id);
+  const [leagues, asks] = await Promise.all([myLeagues(player.id), pendingAsks(player.id)]);
   return (
     <header className="border-b border-neutral-200">
       <div
@@ -28,6 +29,7 @@ export async function AppHeader({
           playerId={player.id}
           playerName={player.name}
           imageUrl={player.imageUrl}
+          asks={asks}
           currentSlug={currentSlug}
           leagues={leagues.map(({ slug, name, toEnter }) => ({ slug, name, toEnter }))}
         />

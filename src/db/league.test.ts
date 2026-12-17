@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { formatRating } from "@/rules";
 import { addDays, todayIn } from "@/lib/dates";
 import { getJoinView, getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
+import { answerHit, askToHit, getPartnerView, setOpenToHit } from "@/lib/partners";
 import { getProfile } from "@/lib/profiles";
 import { rescheduleMatch } from "@/lib/reschedule";
 import { recordScore, recordScoreWithRating } from "@/lib/scores";
@@ -58,7 +59,7 @@ describe.skipIf(!available)("leagues in the database", () => {
   });
 
   async function reseed(asOf: string = today): Promise<void> {
-    await db.query("truncate club, league, league_round, player, spot, league_match, outbox_email");
+    await db.query("truncate club, league, league_round, player, spot, league_match, outbox_email, hit_request");
     await seedLeagues(db, asOf);
   }
 
@@ -304,6 +305,51 @@ describe.skipIf(!available)("leagues in the database", () => {
       ok: false,
       error: "This match already has a score, so it can't be moved.",
     });
+  });
+
+  it("lists open players in the same city by rating, and carries one ask to one answer", async () => {
+    await reseed();
+    const [ana, ben] = await Promise.all([newPlayer("Ana"), newPlayer("Ben")]);
+    expect((await getPartnerView(ana.id)).inLeague).toBe(false);
+
+    // both start on Level 4's rating, so each is the other's closest match
+    await joinLevel(NORTHGATE, 4, ana.id);
+    await joinLevel(NORTHGATE, 4, ben.id);
+    const view = await getPartnerView(ana.id);
+    expect(view.inLeague).toBe(true);
+    expect(view.partners.length).toBeGreaterThan(3);
+    // closest rating first, never the viewer, and nobody from a Montreal club
+    const gaps = view.partners.map((p) => Math.abs(p.gap));
+    expect(gaps).toEqual([...gaps].sort((x, y) => x - y));
+    expect(view.partners.some((p) => p.face.id === ana.id)).toBe(false);
+    expect(view.partners.some((p) => ["Elmwood Community Centre", "Campus Sports Centre"].includes(p.club))).toBe(false);
+    expect(view.partners.some((p) => p.face.id === ben.id)).toBe(false);
+
+    const tomorrow = addDays(today, 1);
+    expect((await askToHit(ana.id, { toId: ben.id, date: tomorrow, time: "19:00", note: "" })).ok).toBe(false);
+    expect(await setOpenToHit(ben.id, true, "Thu evenings")).toEqual({ ok: true, message: "You are open to a hit." });
+    expect((await getPartnerView(ana.id)).partners.find((p) => p.face.id === ben.id)).toMatchObject({ note: "Thu evenings", asked: false });
+
+    expect((await askToHit(ana.id, { toId: ben.id, date: addDays(today, -1), time: "19:00", note: "" })).ok).toBe(false);
+    expect((await askToHit(ana.id, { toId: ben.id, date: tomorrow, time: "19:00", note: "Court 3" })).ok).toBe(true);
+    expect(await askToHit(ana.id, { toId: ben.id, date: tomorrow, time: "20:00", note: "" })).toEqual({
+      ok: false,
+      error: "You already have an ask waiting with Ben.",
+    });
+
+    const incoming = (await getPartnerView(ben.id)).incoming;
+    expect(incoming).toHaveLength(1);
+    expect(incoming[0]).toMatchObject({ date: tomorrow, time: "19:00", note: "Court 3", status: "pending" });
+    expect(incoming[0].other.name).toBe("Ana");
+    expect((await getPartnerView(ana.id)).outgoing[0]).toMatchObject({ status: "pending" });
+
+    // only the player who was asked can answer, and only once
+    expect((await answerHit(ana.id, incoming[0].id, true)).ok).toBe(false);
+    expect((await answerHit(ben.id, incoming[0].id, true)).ok).toBe(true);
+    expect((await answerHit(ben.id, incoming[0].id, false)).ok).toBe(false);
+    expect((await getPartnerView(ana.id)).arranged).toHaveLength(1);
+    expect((await getPartnerView(ben.id)).arranged[0].other.name).toBe("Ana");
+    expect((await getPartnerView(ben.id)).incoming).toHaveLength(0);
   });
 
   it("ends rounds whose last night has passed and draws the next one", async () => {

@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { IsNull } from "typeorm";
 import type { DataSource, EntityManager } from "typeorm";
 import { getRuleSet } from "../rules";
 import type { GameScore, RuleSet } from "../rules";
@@ -313,6 +314,32 @@ export async function seedLeagues(db: DataSource, today: string = todayIn(TIMEZO
   for (const seed of LEAGUES) {
     await db.transaction((em) => seedLeague(em, seed, today, takenNames));
   }
+  await markOpenToHit(db);
+}
+
+const HIT_NOTES = [
+  "Tue and Thu evenings",
+  "Weekend mornings",
+  "Lunchtimes",
+  "Any evening after 7",
+  "Early mornings before work",
+  "Friday evenings",
+];
+
+// Marks about a third of the seeded players as open to a hit, with when they are
+// free. Does nothing once any seeded player is marked.
+export async function markOpenToHit(db: DataSource): Promise<number> {
+  const seeded = await db.manager.find(Player, { where: { clerkUserId: IsNull() } });
+  if (seeded.some((player) => player.openToHit)) return 0;
+  const open = seeded.filter((player) => {
+    const rand = random(`hit:${player.name}`);
+    if (rand() >= 0.35) return false;
+    player.openToHit = true;
+    player.hitNote = HIT_NOTES[Math.floor(rand() * HIT_NOTES.length)];
+    return true;
+  });
+  for (let i = 0; i < open.length; i += 100) await db.manager.upsert(Player, open.slice(i, i + 100), ["id"]);
+  return open.length;
 }
 
 // Keeps each club's area, city and coordinates in step with the list above.

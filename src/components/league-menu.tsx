@@ -21,11 +21,14 @@ export function LeagueMenu({
   playerId,
   playerName,
   imageUrl,
+  asks,
   leagues,
   currentSlug,
 }: {
   playerId: string;
   imageUrl: string | null;
+  // asks for a hit waiting on this player
+  asks: number;
   playerName: string;
   leagues: MenuLeague[];
   currentSlug?: string;
@@ -82,6 +85,14 @@ export function LeagueMenu({
         )}
         <DropdownMenuItem className="px-2 py-1.5" onClick={() => router.push("/discover")}>
           {leagues.length > 0 ? "Join another league" : "Join a league"}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="justify-between gap-3 px-2 py-1.5" onClick={() => router.push("/partners")}>
+          Find a partner
+          {asks > 0 && (
+            <span className="shrink-0 whitespace-nowrap text-xs text-orange-700">
+              {asks} {asks === 1 ? "ask" : "asks"} for you
+            </span>
+          )}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="px-2 py-1.5" onClick={() => router.push(`/players/${playerId}`)}>
