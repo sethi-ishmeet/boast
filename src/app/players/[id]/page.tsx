@@ -9,37 +9,12 @@ import { getProfile } from "@/lib/profiles";
 import type { ProfileMatch } from "@/lib/profiles";
 import { getPlayer } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { RatingChart } from "./rating-chart";
 
 function result(match: ProfileMatch): string {
   const score = `${match.mine}–${match.theirs}`;
   if (match.outcome === "played") return `${match.mine > match.theirs ? "Won" : "Lost"} ${score}`;
   return `Walkover ${score}`;
-}
-
-function Trend({ points }: { points: number[] }) {
-  if (points.length < 3) return null;
-  const width = 280;
-  const height = 56;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const path = points
-    .map((value, i) => {
-      const x = (i / (points.length - 1)) * width;
-      const y = height - 4 - ((value - min) / span) * (height - 8);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`Rating from ${points[0]} to ${points[points.length - 1]} over ${points.length - 1} matches`}
-      className="h-14 w-full max-w-[280px]"
-    >
-      <path d={path} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
 }
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -108,9 +83,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 : "Ranked once in a league"}
             </div>
           </div>
-          <div className="text-neutral-900">
-            <Trend points={profile.trend} />
-          </div>
+          <RatingChart points={profile.trend} />
         </div>
 
         <dl className="mt-6 grid grid-cols-3 gap-4">
@@ -273,10 +246,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               After each match with a score the rating moves by how the games went against what the two ratings expected.
               Winning 3–0 moves it more than winning 3–2, and both players move by the same amount.
             </p>
-            <p>
-              A walkover counts like any other score. A rating is provisional until {profile.provisionalUntil} matches are
-              rated.
-            </p>
+            <p>A rating is provisional until {profile.provisionalUntil} matches are rated.</p>
           </div>
         </details>
       </main>

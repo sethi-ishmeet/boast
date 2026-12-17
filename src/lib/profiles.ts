@@ -2,6 +2,7 @@ import type { AvatarPlayer } from "@/components/avatar";
 import type { Match, Spot } from "@/db/entities";
 import { levelStandings } from "@/db/rounds";
 import { rankByRating, ratingRules } from "@/rules";
+import { formatShort } from "./dates";
 import type { MatchOutcome, Movement } from "@/rules";
 import { loadLeagueData, ratingsFrom, spotHolders } from "./ratings";
 
@@ -48,7 +49,8 @@ export type Profile = {
   rank: number | null;
   rankedPlayers: number;
   record: { won: number; lost: number; gamesWon: number; gamesLost: number };
-  trend: number[];
+  // rating at the start and after each rated match, oldest first
+  trend: { rating: number; change: number | null; detail: string }[];
   leagues: ProfileLeague[];
   matches: ProfileMatch[];
   rounds: ProfileRound[];
@@ -181,7 +183,14 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
     rank: overallIndex === -1 ? null : overallIndex + 1,
     rankedPlayers: overall.length,
     record,
-    trend: [start, ...(mine?.history ?? []).map((step) => step.after)],
+    trend: [
+      { rating: start, change: null, detail: "Starting rating" },
+      ...(mine?.history ?? []).map((step) => ({
+        rating: step.after,
+        change: step.change,
+        detail: `${formatShort(step.date)} · ${step.gamesFor > step.gamesAgainst ? "Won" : "Lost"} ${step.gamesFor}–${step.gamesAgainst} v ${faces.get(step.opponent)?.name ?? ""}`,
+      })),
+    ],
     leagues: inLeagues,
     matches: played,
     rounds: history,
