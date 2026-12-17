@@ -21,7 +21,7 @@ Live: https://boast-squash.vercel.app
 - **Find a partner.** A player can mark themselves open to a hit and give their availability. "Find a partner" recommends three players, then lists open players in the same city, closest rating first, with a green or red marker for how far their rating is from yours. The list can show players near your rating or of every rating, and can be sorted by rating. "Ask to hit" sends a day and time; the other player accepts or declines, and an accepted ask shows for both as a hit arranged.
 - **Invite link.** A level with room shows its open spots under the standings, with a link to copy and send.
 - **More than one league.** The menu switches between your leagues and shows how many scores are waiting in each.
-- **Phone layout.** Every screen works at phone width.
+- **Responsive layout.** Screens are built to adapt from desktop down to phone width.
 
 ## What is incomplete
 
@@ -35,6 +35,7 @@ Live: https://boast-squash.vercel.app
 - **Seeded players do not answer.** An ask to hit sent to a seeded player stays waiting. Accepting and declining need two real accounts.
 - **Rescheduling needs no agreement.** The other player is told, not asked.
 - **No reminders** by email or push.
+- **Phone layout is not fully tested.** The app is built to be responsive, but there was not time to test every screen on a phone.
 - **Pages are not tested.** The 61 tests cover the rule set, ratings, distance, and joining, scoring, rescheduling, hitting partners and round rollover against Postgres.
 - **Sign-in runs on Clerk's development instance**, so Clerk's own forms carry a "Development mode" label.
 
