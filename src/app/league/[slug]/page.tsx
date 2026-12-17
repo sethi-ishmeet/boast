@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/app-header";
 import { getLeagueView, myLeagues } from "@/lib/leagues";
 import { requirePlayer } from "@/lib/session";
 import { Notice } from "./notice";
+import { RescheduleButton } from "./reschedule-button";
 import { RoundPicker } from "./round-picker";
 import { ScoreButton } from "./score-button";
 import { LevelTabs, ResultsGrid, StandingsTable } from "./standings";
@@ -56,17 +57,40 @@ export default async function LeaguePage({
               action={
                 view.round.status === "current" && view.me && view.myLevel
                   ? (match) => (
-                      <ScoreButton
-                        key={`${match.id}:${match.outcome}:${match.mine}:${match.theirs}`}
-                        match={match}
-                        leagueName={view.name}
-                        ruleSet={view.ruleSet}
-                        level={view.me!.level}
-                        position={view.me!.position}
-                        positions={view.myLevel!.positions}
-                        records={view.myLevel!.records}
-                        primary={match.when === "today"}
-                      />
+                      <div className={match.when === "today" ? "space-y-2" : "flex items-center gap-2"}>
+                        {!match.outcome && match.when !== "today" && (
+                          <RescheduleButton
+                            key={`move:${match.id}:${match.date}:${match.startTime}`}
+                            match={match}
+                            leagueName={view.name}
+                            today={view.today}
+                            lastNight={view.round.nights[view.round.nights.length - 1]}
+                            roundNumber={view.round.number}
+                          />
+                        )}
+                        <ScoreButton
+                          key={`${match.id}:${match.outcome}:${match.mine}:${match.theirs}`}
+                          match={match}
+                          leagueName={view.name}
+                          ruleSet={view.ruleSet}
+                          level={view.me!.level}
+                          position={view.me!.position}
+                          positions={view.myLevel!.positions}
+                          records={view.myLevel!.records}
+                          primary={match.when === "today"}
+                        />
+                        {!match.outcome && match.when === "today" && (
+                          <RescheduleButton
+                            key={`move:${match.id}:${match.date}:${match.startTime}`}
+                            match={match}
+                            leagueName={view.name}
+                            today={view.today}
+                            lastNight={view.round.nights[view.round.nights.length - 1]}
+                            roundNumber={view.round.number}
+                            withLabel
+                          />
+                        )}
+                      </div>
                     )
                   : undefined
               }

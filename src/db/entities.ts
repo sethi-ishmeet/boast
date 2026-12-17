@@ -167,6 +167,39 @@ export class Match {
 
   @Column({ type: "timestamptz", name: "entered_at", nullable: true })
   enteredAt: Date | null;
+
+  // the date the match was first drawn for, kept once a player moves it
+  @Column({ type: "text", name: "rescheduled_from", nullable: true })
+  rescheduledFrom: string | null;
 }
 
-export const entities = [Club, League, Round, Player, Spot, Match];
+// Emails waiting to go out. Nothing delivers them yet: no mail provider is connected.
+@Entity({ name: "outbox_email" })
+@Index(["playerId"])
+export class Email {
+  @PrimaryGeneratedColumn("uuid")
+  id: string;
+
+  @Column({ type: "uuid", name: "player_id" })
+  playerId: string;
+
+  @Column({ type: "uuid", name: "match_id", nullable: true })
+  matchId: string | null;
+
+  @Column({ type: "text" })
+  kind: string;
+
+  @Column({ type: "text" })
+  subject: string;
+
+  @Column({ type: "text" })
+  body: string;
+
+  @Column({ type: "timestamptz", name: "created_at", default: () => "now()" })
+  createdAt: Date;
+
+  @Column({ type: "timestamptz", name: "sent_at", nullable: true })
+  sentAt: Date | null;
+}
+
+export const entities = [Club, League, Round, Player, Spot, Match, Email];

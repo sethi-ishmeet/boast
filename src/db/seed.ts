@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   const db = await dataSource.initialize();
   try {
     if (reset) {
-      await db.query("truncate club, league, league_round, player, spot, league_match");
+      await db.query("truncate club, league, league_round, player, spot, league_match, outbox_email");
     }
     if ((await db.manager.count(League)) > 0) {
       await syncClubPlaces(db);

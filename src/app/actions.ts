@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
 import { joinLevel } from "@/lib/leagues";
+import { rescheduleMatch } from "@/lib/reschedule";
+import type { RescheduleInput, RescheduleResult } from "@/lib/reschedule";
 import { recordScoreWithRating } from "@/lib/scores";
 import type { ScoreInput, ScoreResult } from "@/lib/scores";
 import { requirePlayer } from "@/lib/session";
@@ -69,4 +71,11 @@ export async function syncAccount(): Promise<void> {
     { clerkUserId: user.id },
     { imageUrl: user.hasImage ? user.imageUrl : null, ...(name ? { name } : {}) },
   );
+}
+
+export async function reschedule(input: RescheduleInput): Promise<RescheduleResult> {
+  const player = await requirePlayer();
+  const result = await rescheduleMatch(player.id, input);
+  if (result.ok) revalidatePath("/league/[slug]", "page");
+  return result;
 }

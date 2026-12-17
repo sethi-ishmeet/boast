@@ -7,8 +7,9 @@ import { formatRating } from "@/rules";
 import { addDays, todayIn } from "@/lib/dates";
 import { getJoinView, getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
 import { getProfile } from "@/lib/profiles";
+import { rescheduleMatch } from "@/lib/reschedule";
 import { recordScore, recordScoreWithRating } from "@/lib/scores";
-import { League, Match, Player, Round, Spot, entities } from "./entities";
+import { Email, League, Match, Player, Round, Spot, entities } from "./entities";
 import { SEEDED_OPEN_SPOTS, fillSeededSpots, seedLeagues } from "./seed-leagues";
 
 // These tests run against a scratch database beside the local one from
@@ -57,7 +58,7 @@ describe.skipIf(!available)("leagues in the database", () => {
   });
 
   async function reseed(asOf: string = today): Promise<void> {
-    await db.query("truncate club, league, league_round, player, spot, league_match");
+    await db.query("truncate club, league, league_round, player, spot, league_match, outbox_email");
     await seedLeagues(db, asOf);
   }
 
@@ -260,6 +261,49 @@ describe.skipIf(!available)("leagues in the database", () => {
     expect(afterWalkover?.rating).toBe(after?.rating);
     expect(afterWalkover?.rated).toBe(1);
     expect(walkover.ok && walkover.message.startsWith("Walkover saved. You get a 3–0 against Omar Haddad.")).toBe(true);
+  });
+
+  it("moves a match for its two players only, inside the round, and queues an email to both", async () => {
+    await reseed();
+    const [ana, ben] = await Promise.all([newPlayer("Ana"), newPlayer("Ben")]);
+    await joinLevel(NORTHGATE, 2, ana.id);
+    const round = await currentRound(NORTHGATE);
+    const lastNight = round.nights[round.nights.length - 1];
+    const match = await matchBetween(round.id, 2, 1, 6);
+    const original = match.playedOn;
+    const moveTo = addDays(lastNight, -1);
+
+    expect(await rescheduleMatch(ben.id, { matchId: match.id, date: moveTo, time: "19:00" })).toEqual({
+      ok: false,
+      error: "Only the two players in a match can move it.",
+    });
+    expect((await rescheduleMatch(ana.id, { matchId: match.id, date: addDays(today, -1), time: "19:00" })).ok).toBe(false);
+    expect((await rescheduleMatch(ana.id, { matchId: match.id, date: addDays(lastNight, 1), time: "19:00" })).ok).toBe(false);
+
+    const moved = await rescheduleMatch(ana.id, { matchId: match.id, date: moveTo, time: "19:00" });
+    expect(moved.ok && moved.message.endsWith("An email to you and Omar Haddad is queued.")).toBe(true);
+    expect(await db.manager.findOneOrFail(Match, { where: { id: match.id } })).toMatchObject({
+      playedOn: moveTo,
+      startTime: "19:00",
+      rescheduledFrom: original,
+    });
+    const view = await getLeagueView(NORTHGATE, ana.id, {});
+    expect(view?.matches.find((m) => m.id === match.id)).toMatchObject({ date: moveTo, rescheduledFrom: original });
+
+    const emails = await db.manager.find(Email, { where: { matchId: match.id } });
+    expect(emails).toHaveLength(2);
+    expect(emails.map((e) => e.sentAt)).toEqual([null, null]);
+    expect(emails.find((e) => e.playerId === ana.id)?.body).toContain("You moved your Northgate Box League match against Omar Haddad.");
+    expect(emails.find((e) => e.playerId !== ana.id)?.body).toContain("Ana moved your Northgate Box League match against Ana.");
+
+    // moving it again keeps the first date as the original, and a scored match cannot move
+    await rescheduleMatch(ana.id, { matchId: match.id, date: moveTo, time: "20:00" });
+    expect((await db.manager.findOneOrFail(Match, { where: { id: match.id } })).rescheduledFrom).toBe(original);
+    await recordScore(ana.id, { matchId: match.id, mode: "walkover", absent: "opponent", reason: "no_show" });
+    expect(await rescheduleMatch(ana.id, { matchId: match.id, date: moveTo, time: "18:00" })).toEqual({
+      ok: false,
+      error: "This match already has a score, so it can't be moved.",
+    });
   });
 
   it("ends rounds whose last night has passed and draws the next one", async () => {

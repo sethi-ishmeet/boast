@@ -1,5 +1,6 @@
+import { CalendarClockIcon } from "lucide-react";
 import Link from "next/link";
-import { formatDay, formatTime, ordinal } from "@/lib/dates";
+import { formatDay, formatShort, formatTime, ordinal } from "@/lib/dates";
 import type { LeagueView, MyMatch } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +29,17 @@ const TONE = {
   warn: "text-orange-700",
   muted: "text-neutral-500",
 };
+
+function Moved({ match }: { match: MyMatch }) {
+  if (!match.rescheduledFrom) return null;
+  return (
+    <span className="ml-1.5 inline-flex items-center gap-1 text-neutral-500" title={`Rescheduled from ${formatDay(match.rescheduledFrom)}`}>
+      <CalendarClockIcon aria-hidden className="size-3.5" />
+      <span className="sr-only">Rescheduled.</span>
+      was {formatShort(match.rescheduledFrom)}
+    </span>
+  );
+}
 
 function Dot({ match }: { match: MyMatch }) {
   const done = match.outcome && match.outcome !== "no_game";
@@ -98,7 +110,10 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                   <div className="rounded-xl border border-neutral-300 p-4">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-sm font-semibold">{match.startTime >= "17:00" ? "Tonight" : "Today"}</span>
-                      <span className="text-xs text-neutral-500">{formatDay(match.date)}</span>
+                      <span className="text-xs text-neutral-500">
+                        {formatDay(match.date)}
+                        <Moved match={match} />
+                      </span>
                     </div>
                     <div className="mt-2 text-lg font-semibold tracking-tight">
                       <Link href={`/players/${match.opponentId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
@@ -116,7 +131,10 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                 <Dot match={match} />
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs text-neutral-500">{formatDay(match.date)}</div>
+                    <div className="text-xs text-neutral-500">
+                      {formatDay(match.date)}
+                      <Moved match={match} />
+                    </div>
                     <div className="truncate text-sm font-medium">
                       <Link href={`/players/${match.opponentId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
                         {match.opponent}

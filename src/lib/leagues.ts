@@ -226,6 +226,8 @@ export type MyMatch = {
   when: "past" | "today" | "future";
   // its night passed before one of the two players joined the level
   catchUp: boolean;
+  // the date it was first drawn for, when a player has moved it
+  rescheduledFrom: string | null;
 };
 
 export type LeagueView = {
@@ -356,9 +358,12 @@ export async function getLeagueView(
         enteredBy: match.enteredBy ? (match.enteredBy === playerId ? "You" : (names.get(match.enteredBy) ?? null)) : null,
         when: match.playedOn < today ? "past" : match.playedOn === today ? "today" : "future",
         catchUp: isCatchUp(match, mySpot, opponent),
+        rescheduledFrom: match.rescheduledFrom && match.rescheduledFrom !== match.playedOn ? match.rescheduledFrom : null,
       });
     }
   }
+
+  myMatches.sort((x, y) => x.date.localeCompare(y.date) || x.startTime.localeCompare(y.startTime) || x.week - y.week);
 
   const fmt = (r: Round) =>
     r.status === "upcoming"
