@@ -1,0 +1,189 @@
+import type { Match, Spot } from "@/db/entities";
+import { levelStandings } from "@/db/rounds";
+import { rankByRating, ratingRules } from "@/rules";
+import type { MatchOutcome, Movement } from "@/rules";
+import { loadLeagueData, ratingsFrom, spotHolders } from "./ratings";
+
+export type ProfileLeague = {
+  slug: string;
+  name: string;
+  club: string;
+  level: number;
+  place: number;
+  inLevel: number;
+  ratingRank: number;
+  inLeague: number;
+};
+
+export type ProfileMatch = {
+  id: string;
+  date: string;
+  league: string;
+  opponentId: string;
+  opponent: string;
+  outcome: MatchOutcome;
+  mine: number;
+  theirs: number;
+  // rating after the match and how far it moved; walkovers are not rated
+  rating: number | null;
+  change: number | null;
+};
+
+export type ProfileRound = {
+  key: string;
+  league: string;
+  round: number;
+  status: "finished" | "current";
+  level: number;
+  place: number | null;
+  movement: Movement | null;
+};
+
+export type Profile = {
+  id: string;
+  name: string;
+  imageUrl: string | null;
+  rating: number;
+  rated: number;
+  provisional: boolean;
+  provisionalUntil: number;
+  rank: number | null;
+  rankedPlayers: number;
+  record: { won: number; lost: number; gamesWon: number; gamesLost: number };
+  trend: number[];
+  leagues: ProfileLeague[];
+  matches: ProfileMatch[];
+  rounds: ProfileRound[];
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getProfile(playerId: string): Promise<Profile | null> {
+  if (!UUID.test(playerId)) return null;
+  const data = await loadLeagueData();
+  const player = data.players.find((p) => p.id === playerId);
+  if (!player) return null;
+
+  const ratings = ratingsFrom(data);
+  const mine = ratings.get(playerId);
+  const names = new Map(data.players.map((p) => [p.id, p.name]));
+  const rounds = new Map(data.rounds.map((r) => [r.id, r]));
+  const leagues = new Map(data.leagues.map((l) => [l.id, l]));
+  const clubs = new Map(data.clubs.map((c) => [c.id, c]));
+  const holders = spotHolders(data.spots);
+  const leagueOf = (roundId: string) => leagues.get(rounds.get(roundId)?.leagueId ?? "");
+
+  const spotsByRound = new Map<string, Spot[]>();
+  for (const spot of data.spots) {
+    const list = spotsByRound.get(spot.roundId);
+    if (list) list.push(spot);
+    else spotsByRound.set(spot.roundId, [spot]);
+  }
+  const matchesByRound = new Map<string, Match[]>();
+  for (const match of data.matches) {
+    const list = matchesByRound.get(match.roundId);
+    if (list) list.push(match);
+    else matchesByRound.set(match.roundId, [match]);
+  }
+
+  // everyone holding a spot in a current round is ranked
+  const active = [
+    ...new Set(
+      data.spots.flatMap((s) => (s.playerId && rounds.get(s.roundId)?.status === "current" ? [s.playerId] : [])),
+    ),
+  ];
+  const overall = rankByRating(active, ratings);
+  const overallIndex = overall.indexOf(playerId);
+
+  const mySpots = data.spots.filter((s) => s.playerId === playerId);
+
+  const inLeagues: ProfileLeague[] = [];
+  for (const spot of mySpots) {
+    const round = rounds.get(spot.roundId);
+    const league = leagueOf(spot.roundId);
+    if (!round || !league || round.status !== "current") continue;
+    const roundSpots = spotsByRound.get(round.id) ?? [];
+    const standings = levelStandings(league, spot.level, roundSpots, matchesByRound.get(round.id) ?? []);
+    const members = roundSpots.flatMap((s) => (s.playerId ? [s.playerId] : []));
+    inLeagues.push({
+      slug: league.slug,
+      name: league.name,
+      club: clubs.get(league.clubId)?.name ?? "",
+      level: spot.level,
+      place: standings.find((row) => row.spot === spot.position)?.place ?? standings.length,
+      inLevel: standings.length,
+      ratingRank: rankByRating(members, ratings).indexOf(playerId) + 1,
+      inLeague: members.length,
+    });
+  }
+  inLeagues.sort((a, b) => a.name.localeCompare(b.name));
+
+  const steps = new Map((mine?.history ?? []).map((step) => [step.matchId, step]));
+  const record = { won: 0, lost: 0, gamesWon: 0, gamesLost: 0 };
+  const played: ProfileMatch[] = [];
+  for (const match of data.matches) {
+    if (!match.outcome || match.outcome === "no_game") continue;
+    const a = holders.get(`${match.roundId}:${match.level}:${match.spotA}`);
+    const b = holders.get(`${match.roundId}:${match.level}:${match.spotB}`);
+    if (!a || !b || (a !== playerId && b !== playerId)) continue;
+    const isA = a === playerId;
+    const gamesFor = isA ? match.gamesA : match.gamesB;
+    const gamesAgainst = isA ? match.gamesB : match.gamesA;
+    record.gamesWon += gamesFor;
+    record.gamesLost += gamesAgainst;
+    if (gamesFor > gamesAgainst) record.won += 1;
+    else record.lost += 1;
+    const step = steps.get(match.id);
+    const opponentId = isA ? b : a;
+    played.push({
+      id: match.id,
+      date: match.playedOn,
+      league: leagueOf(match.roundId)?.name ?? "",
+      opponentId,
+      opponent: names.get(opponentId) ?? "",
+      outcome: match.outcome,
+      mine: gamesFor,
+      theirs: gamesAgainst,
+      rating: step?.after ?? null,
+      change: step?.change ?? null,
+    });
+  }
+  played.sort((x, y) => y.date.localeCompare(x.date) || y.id.localeCompare(x.id));
+
+  const history: ProfileRound[] = mySpots
+    .flatMap((spot): ProfileRound[] => {
+      const round = rounds.get(spot.roundId);
+      const league = leagueOf(spot.roundId);
+      if (!round || !league || round.status === "upcoming") return [];
+      return [
+        {
+          key: `${league.slug}:${round.number}`,
+          league: league.name,
+          round: round.number,
+          status: round.status,
+          level: spot.level,
+          place: spot.finalPlace,
+          movement: spot.movement,
+        },
+      ];
+    })
+    .sort((x, y) => x.league.localeCompare(y.league) || y.round - x.round);
+
+  const start = mine?.history[0]?.before ?? mine?.rating ?? ratingRules.startByLevel[ratingRules.startByLevel.length - 1];
+  return {
+    id: player.id,
+    name: player.name,
+    imageUrl: player.imageUrl,
+    rating: mine?.rating ?? start,
+    rated: mine?.rated ?? 0,
+    provisional: mine?.provisional ?? true,
+    provisionalUntil: ratingRules.provisionalUntil,
+    rank: overallIndex === -1 ? null : overallIndex + 1,
+    rankedPlayers: overall.length,
+    record,
+    trend: [start, ...(mine?.history ?? []).map((step) => step.after)],
+    leagues: inLeagues,
+    matches: played,
+    rounds: history,
+  };
+}

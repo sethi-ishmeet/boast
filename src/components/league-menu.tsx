@@ -3,6 +3,8 @@
 import { useClerk, useUser } from "@clerk/nextjs";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { syncPicture } from "@/app/actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,10 +18,14 @@ import {
 type MenuLeague = { slug: string; name: string; toEnter: number };
 
 export function LeagueMenu({
+  playerId,
   playerName,
+  imageUrl,
   leagues,
   currentSlug,
 }: {
+  playerId: string;
+  imageUrl: string | null;
   playerName: string;
   leagues: MenuLeague[];
   currentSlug?: string;
@@ -28,6 +34,14 @@ export function LeagueMenu({
   const { signOut, openUserProfile } = useClerk();
   const { user } = useUser();
   const current = leagues.find((league) => league.slug === currentSlug);
+
+  // keeps the profile picture in step with the one on the sign-in account
+  const picture = user ? (user.hasImage ? user.imageUrl : null) : undefined;
+  useEffect(() => {
+    if (picture !== undefined && picture !== imageUrl) {
+      syncPicture().then(() => router.refresh());
+    }
+  }, [picture, imageUrl, router]);
 
   return (
     <DropdownMenu>
@@ -67,6 +81,9 @@ export function LeagueMenu({
           {leagues.length > 0 ? "Join another league" : "Join a league"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        <DropdownMenuItem className="px-2 py-1.5" onClick={() => router.push(`/players/${playerId}`)}>
+          Your profile
+        </DropdownMenuItem>
         <DropdownMenuItem className="px-2 py-1.5" onClick={() => openUserProfile()}>
           Manage account
         </DropdownMenuItem>

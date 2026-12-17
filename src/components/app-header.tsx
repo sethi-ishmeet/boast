@@ -25,7 +25,9 @@ export async function AppHeader({
       >
         <Logo href="/league" />
         <LeagueMenu
+          playerId={player.id}
           playerName={player.name}
+          imageUrl={player.imageUrl}
           currentSlug={currentSlug}
           leagues={leagues.map(({ slug, name, toEnter }) => ({ slug, name, toEnter }))}
         />

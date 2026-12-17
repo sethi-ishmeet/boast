@@ -193,6 +193,7 @@ export type RoundOption = { number: number; status: RoundStatus; label: string }
 export type StandingRow = {
   place: number;
   position: number;
+  playerId: string;
   name: string;
   isMe: boolean;
   played: number;
@@ -209,6 +210,7 @@ export type MyMatch = {
   startTime: string;
   court: string;
   opponent: string | null;
+  opponentId: string | null;
   side: "a" | "b";
   opponentPosition: number;
   outcome: MatchOutcome | null;
@@ -290,6 +292,7 @@ export async function getLeagueView(
     return {
       place: row.place,
       position: row.spot,
+      playerId: spot?.playerId ?? "",
       name: nameAt(level, row.spot) ?? "",
       isMe: spot?.playerId === playerId,
       played: row.played,
@@ -331,6 +334,7 @@ export async function getLeagueView(
         startTime: match.startTime,
         court: match.court,
         opponent: opponent?.playerId ? (names.get(opponent.playerId) ?? null) : null,
+        opponentId: opponent?.playerId ?? null,
         side,
         opponentPosition,
         outcome: opponent?.playerId ? match.outcome : null,

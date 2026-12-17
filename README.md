@@ -7,13 +7,16 @@ Live: https://boast-squash.vercel.app
 ## What works
 
 - **Sign up and sign in** with email or Google (Clerk). A new account gives its name first, filled in from Google when there is one.
-- **Join a league.** Six leagues, each with six levels of six spots. Search by club or area, filter by day, time and spots left, and sort. A full level cannot be picked. Two people cannot take the same spot.
+- **Join a league.** Six leagues, each with six levels of six spots. Search by club or area, filter by city, day, time and spots left, and sort. A full level cannot be picked. Two people cannot take the same spot.
+- **Leagues near you.** A map of the clubs, in Toronto and Montreal, beside the list. "Use my location" asks the browser, then sorts nearest first and shows the distance on each league. The location stays in the browser.
 - **The league screen.** Your matches in date order, level tabs, standings and a results grid. A round picker shows finished rounds (read-only, with who moved up and down), the current round, and the next round's dates.
 - **Standings.** Ranked by total games won. Ties go to head-to-head, then to fewer games lost.
 - **Enter a score.** Best of five, games to 11, win by two. Wrong scores are caught with a message that says what is wrong. The form shows what the result does to your place before you save.
 - **Walkovers.** A no-show, or arriving over 30 minutes late, gives the other player a final 3–0. A cancelled match gives a 3–0 "for now" that a played score replaces.
 - **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
 - **Rounds end by themselves.** After the last match night, unplayed matches become "No game", each level is ranked, the top player moves up, the bottom player moves down, and the next round is drawn.
+- **Player profiles.** Every player has a page that anyone with the link can open: picture, rating, rank, record, leagues, matches with the rating change for each, and rounds played.
+- **Ratings.** A player starts at the rating of the first level they join. Each played match moves both players' ratings by how the games went against what the ratings expected. Walkovers are not rated. A rating is provisional until five matches are rated. Saving or changing a score moves the rating straight away.
 - **More than one league.** The menu switches between your leagues and shows how many scores are waiting in each.
 - **Phone layout.** Every screen works at phone width.
 
@@ -23,9 +26,10 @@ Live: https://boast-squash.vercel.app
 - **No organiser tools.** Leagues, levels and schedules come from the seed. Nobody can create a league or move a player by hand.
 - **No leaving a league** once you have joined.
 - **One rule set.** The rules live in one rule set that the code reads (`src/rules/presets.ts`). Another league format would be a second preset. That is untested, because there is only one.
-- **"Around you" is wording only.** The app does not use your location yet. Search covers club and area.
+- **Profiles cannot be hidden.** There is no setting to make a profile private.
+- **Pictures come from the sign-in account.** There is no upload inside the app.
 - **No reminders** by email or push.
-- **Pages are not tested.** The 46 tests cover the rule set, and joining, scoring and round rollover against Postgres.
+- **Pages are not tested.** The 56 tests cover the rule set, ratings, distance, and joining, scoring and round rollover against Postgres.
 - **Sign-in runs on Clerk's development instance**, so Clerk's own forms carry a "Development mode" label.
 
 ## Run it locally
@@ -72,7 +76,7 @@ The leagues, the clubs and the other players are seeded, and their names are mad
 
 Where things are:
 
-- `src/rules` is the rule set and the pure functions that read it: score checks, ranking, walkovers, the weekly draw and closing a round. It has no database or framework code, so the same functions run in the score form and on the server.
+- `src/rules` is the rule set and the pure functions that read it: score checks, ranking, walkovers, the weekly draw, closing a round and ratings. It has no database or framework code, so the same functions run in the score form and on the server.
 - `src/db` has the entities, the migrations, the seed and the round logic.
 - `src/lib` has the queries behind each screen and the score saving.
 - `src/app` has the pages and server actions.
@@ -80,4 +84,5 @@ Where things are:
 Two decisions worth knowing:
 
 - **Matches are drawn between spots, not people.** Each level has six numbered spots and a fixed weekly draw between them. A player who joins mid-round takes an open spot and inherits its matches. An empty spot means no match that week.
+- **Ratings are not stored.** They are worked out from every played match each time they are shown, so they cannot drift from the scores.
 - **Dates use the club's time zone.** Match nights are stored as calendar dates and "today" is worked out in the club's time zone, because the server runs on UTC.

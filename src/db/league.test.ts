@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "@/db";
 import { addDays, todayIn } from "@/lib/dates";
 import { getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
-import { recordScore } from "@/lib/scores";
+import { getProfile } from "@/lib/profiles";
+import { recordScore, recordScoreWithRating } from "@/lib/scores";
 import { League, Match, Player, Round, Spot, entities } from "./entities";
 import { SEEDED_OPEN_SPOTS, seedLeagues } from "./seed-leagues";
 
@@ -198,6 +199,41 @@ describe.skipIf(!available)("leagues in the database", () => {
       gamesA: 0,
       gamesB: 3,
     });
+  });
+
+  it("moves both ratings when a score is saved or changed, and not for a walkover", async () => {
+    await reseed();
+    const ana = await newPlayer("Ana");
+    await joinLevel(NORTHGATE, 2, ana.id);
+    const round = await currentRound(NORTHGATE);
+    const match = await matchBetween(round.id, 2, 1, 6);
+    const omarId = (await db.manager.findOneOrFail(Spot, { where: { roundId: round.id, level: 2, position: 6 } })).playerId as string;
+
+    const before = await getProfile(ana.id);
+    const omarBefore = await getProfile(omarId);
+    expect(before).toMatchObject({ rating: 1650, rated: 0, provisional: true });
+    expect(before?.leagues[0]).toMatchObject({ level: 2, place: 6, inLevel: 6 });
+
+    const win = [[11, 7], [11, 5], [11, 9], [null, null], [null, null]] as [number | null, number | null][];
+    const saved = await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: win });
+    const after = await getProfile(ana.id);
+    const omarAfter = await getProfile(omarId);
+    expect(after?.rating).toBeGreaterThan(1650);
+    expect(saved).toEqual({
+      ok: true,
+      message: `Score saved. You beat Omar Haddad 3–0. Your rating: 1650 → ${after?.rating}.`,
+    });
+    expect((after?.rating ?? 0) - 1650).toBe((omarBefore?.rating ?? 0) - (omarAfter?.rating ?? 0));
+    expect(after?.matches[0]).toMatchObject({ opponent: "Omar Haddad", mine: 3, theirs: 0, change: (after?.rating ?? 0) - 1650 });
+    expect(after?.record).toEqual({ won: 1, lost: 0, gamesWon: 3, gamesLost: 0 });
+
+    const loss = win.map(([a, b]) => [b, a]) as [number | null, number | null][];
+    await recordScoreWithRating(ana.id, { matchId: match.id, mode: "played", games: loss });
+    expect((await getProfile(ana.id))?.rating).toBeLessThan(1650);
+
+    const walkover = await recordScoreWithRating(ana.id, { matchId: match.id, mode: "walkover", absent: "opponent", reason: "no_show" });
+    expect((await getProfile(ana.id))?.rating).toBe(1650);
+    expect(walkover.ok && walkover.message.startsWith("Walkover saved. You get a 3–0 against Omar Haddad.")).toBe(true);
   });
 
   it("ends rounds whose last night has passed and draws the next one", async () => {

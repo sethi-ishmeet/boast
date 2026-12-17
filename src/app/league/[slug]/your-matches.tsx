@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDay, formatTime, ordinal } from "@/lib/dates";
 import type { LeagueView, MyMatch } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,11 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                       <span className="text-sm font-semibold">{match.startTime >= "17:00" ? "Tonight" : "Today"}</span>
                       <span className="text-xs text-neutral-500">{formatDay(match.date)}</span>
                     </div>
-                    <div className="mt-2 text-lg font-semibold tracking-tight">{match.opponent}</div>
+                    <div className="mt-2 text-lg font-semibold tracking-tight">
+                      <Link href={`/players/${match.opponentId}`} className="underline-offset-4 hover:underline">
+                        {match.opponent}
+                      </Link>
+                    </div>
                     <div className={cn("mt-0.5 text-sm", TONE[result.tone])}>{result.text}</div>
                     {action && <div className="mt-4">{action(match)}</div>}
                   </div>
@@ -112,7 +117,11 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-xs text-neutral-500">{formatDay(match.date)}</div>
-                    <div className="truncate text-sm font-medium">{match.opponent}</div>
+                    <div className="truncate text-sm font-medium">
+                      <Link href={`/players/${match.opponentId}`} className="underline-offset-4 hover:underline">
+                        {match.opponent}
+                      </Link>
+                    </div>
                     <div className={cn("text-sm", TONE[result.tone])}>{result.text}</div>
                   </div>
                   {action && <div className="shrink-0">{action(match)}</div>}

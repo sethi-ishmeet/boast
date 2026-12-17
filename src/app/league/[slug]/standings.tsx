@@ -57,7 +57,11 @@ export function StandingsTable({ view }: { view: LeagueView }) {
         {view.standings.map((row) => (
           <tr key={row.position} className={cn("border-b border-neutral-100", row.isMe && "bg-neutral-50")}>
             <td className="py-2.5 tabular-nums text-neutral-500">{row.place}</td>
-            <td className={cn("py-2.5", row.isMe && "font-semibold")}>{row.isMe ? "You" : row.name}</td>
+            <td className={cn("py-2.5", row.isMe && "font-semibold")}>
+              <Link href={`/players/${row.playerId}`} className="underline-offset-4 hover:underline">
+                {row.isMe ? "You" : row.name}
+              </Link>
+            </td>
             <td className="py-2.5 text-right tabular-nums">{row.played}</td>
             <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
             <td
@@ -103,7 +107,9 @@ export function ResultsGrid({ view }: { view: LeagueView }) {
               <tr key={row.position} className="border-b border-neutral-100">
                 <th scope="row" className={cn("py-2.5 pr-3 text-left font-normal whitespace-nowrap", row.isMe && "font-semibold")}>
                   <span className="mr-2 tabular-nums text-neutral-500">{row.place}</span>
-                  {row.isMe ? "You" : row.name}
+                  <Link href={`/players/${row.playerId}`} className="underline-offset-4 hover:underline">
+                    {row.isMe ? "You" : row.name}
+                  </Link>
                 </th>
                 {view.grid[r].map((cell, c) => (
                   <td

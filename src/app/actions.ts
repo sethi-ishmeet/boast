@@ -1,12 +1,12 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
 import { joinLevel } from "@/lib/leagues";
-import { recordScore } from "@/lib/scores";
+import { recordScoreWithRating } from "@/lib/scores";
 import type { ScoreInput, ScoreResult } from "@/lib/scores";
 import { requirePlayer } from "@/lib/session";
 
@@ -20,12 +20,14 @@ export async function saveName(_: FormState, formData: FormData): Promise<FormSt
   if (!name) return { error: "Enter your name." };
   if (name.length > 60) return { error: "Use 60 characters or fewer." };
 
+  const user = await currentUser();
+  const imageUrl = user?.hasImage ? user.imageUrl : null;
   const db = await getDb();
   const existing = await db.manager.findOne(Player, { where: { clerkUserId: userId } });
   if (existing) {
-    await db.manager.update(Player, { id: existing.id }, { name });
+    await db.manager.update(Player, { id: existing.id }, { name, imageUrl });
   } else {
-    await db.manager.insert(Player, { clerkUserId: userId, name });
+    await db.manager.insert(Player, { clerkUserId: userId, name, imageUrl });
   }
   redirect("/league");
 }
@@ -46,7 +48,15 @@ export async function joinLeague(_: FormState, formData: FormData): Promise<Form
 
 export async function saveScore(input: ScoreInput): Promise<ScoreResult> {
   const player = await requirePlayer();
-  const result = await recordScore(player.id, input);
+  const result = await recordScoreWithRating(player.id, input);
   if (result.ok) revalidatePath("/league/[slug]", "page");
   return result;
+}
+
+// Copies the picture from the sign-in account onto the player's profile.
+export async function syncPicture(): Promise<void> {
+  const user = await currentUser();
+  if (!user) return;
+  const db = await getDb();
+  await db.manager.update(Player, { clerkUserId: user.id }, { imageUrl: user.hasImage ? user.imageUrl : null });
 }
