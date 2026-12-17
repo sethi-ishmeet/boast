@@ -33,7 +33,7 @@ export default async function Home() {
           </Button>
         </div>
         {standings && (
-          <div className="rounded-2xl border border-neutral-200 p-5 sm:p-6">
+          <div className="rounded-2xl border border-neutral-200 p-4 sm:p-6">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-[15px] font-semibold">{standings.league}</h2>
               <span className="text-xs whitespace-nowrap text-neutral-500">
@@ -45,10 +45,13 @@ export default async function Home() {
                 <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                   <th className="w-8 py-2 font-medium">#</th>
                   <th className="py-2 font-medium">Player</th>
-                  <th className="w-16 py-2 text-right font-medium">Rating</th>
+                  <th className="w-12 py-2 text-right font-medium sm:w-16">Rating</th>
                   <th className="hidden w-16 py-2 text-right font-medium sm:table-cell">Played</th>
-                  <th className="w-24 py-2 text-right font-medium">Games won</th>
-                  <th className="w-16 py-2 pl-4 font-medium">Move</th>
+                  <th className="w-12 py-2 text-right font-medium sm:w-24">
+                    <span className="sm:hidden">Won</span>
+                    <span className="hidden sm:inline">Games won</span>
+                  </th>
+                  <th className="w-14 py-2 pl-3 font-medium sm:w-16 sm:pl-4">Move</th>
                 </tr>
               </thead>
               <tbody>
@@ -56,7 +59,7 @@ export default async function Home() {
                   <tr key={row.place} className="border-b border-neutral-100 last:border-0">
                     <td className="py-2.5 tabular-nums text-neutral-500">{row.place}</td>
                     <td className="py-2">
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-2.5 whitespace-nowrap">
                         <Avatar player={row.face} className="size-7 text-[10px]" />
                         {row.name}
                       </span>
@@ -66,7 +69,7 @@ export default async function Home() {
                     </td>
                     <td className="hidden py-2.5 text-right tabular-nums sm:table-cell">{row.played}</td>
                     <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
-                    <td className={row.move === "up" ? "py-2.5 pl-4 text-emerald-700" : "py-2.5 pl-4 text-orange-700"}>
+                    <td className={row.move === "up" ? "py-2.5 pl-3 text-emerald-700 sm:pl-4" : "py-2.5 pl-3 text-orange-700 sm:pl-4"}>
                       {row.move === "up" ? "Up" : row.move === "down" ? "Down" : ""}
                     </td>
                   </tr>
