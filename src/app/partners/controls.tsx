@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { answerHitAsk, saveOpenToHit, sendHitAsk } from "@/app/actions";
+import { answerHitAsk, cancelArrangedHit, saveOpenToHit, sendHitAsk, withdrawHitAsk } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -198,5 +198,30 @@ export function AnswerButtons({ id }: { id: string }) {
         Decline
       </Button>
     </span>
+  );
+}
+
+// "Withdraw" on an ask that is still waiting, or "Cancel" on a hit that was arranged.
+export function EndButton({ id, kind }: { id: string; kind: "withdraw" | "cancel" }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  function end() {
+    startTransition(async () => {
+      try {
+        const result = kind === "withdraw" ? await withdrawHitAsk(id) : await cancelArrangedHit(id);
+        if (result.ok) toast.success(result.message);
+        else toast.error(result.error);
+        router.refresh();
+      } catch {
+        toast.error(kind === "withdraw" ? "Couldn't withdraw the ask. Try again." : "Couldn't cancel the hit. Try again.");
+      }
+    });
+  }
+
+  return (
+    <Button type="button" variant="outline" onClick={end} disabled={pending} className="h-8 px-3 text-[13px]">
+      {kind === "withdraw" ? "Withdraw" : "Cancel"}
+    </Button>
   );
 }

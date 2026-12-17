@@ -209,7 +209,7 @@ export class Email {
   sentAt: Date | null;
 }
 
-export type HitStatus = "pending" | "accepted" | "declined";
+export type HitStatus = "pending" | "accepted" | "declined" | "cancelled";
 
 // One player asking another for a hit at a day and time. One ask, one answer.
 @Entity({ name: "hit_request" })

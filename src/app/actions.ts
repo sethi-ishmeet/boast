@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
 import { joinLevel } from "@/lib/leagues";
-import { answerHit, askToHit, setOpenToHit } from "@/lib/partners";
+import { answerHit, askToHit, cancelHit, setOpenToHit, withdrawAsk } from "@/lib/partners";
 import type { ActionResult } from "@/lib/partners";
 import { rescheduleMatch } from "@/lib/reschedule";
 import type { RescheduleInput, RescheduleResult } from "@/lib/reschedule";
@@ -103,6 +103,20 @@ export async function sendHitAsk(input: { toId: string; date: string; time: stri
 export async function answerHitAsk(requestId: string, accept: boolean): Promise<ActionResult> {
   const player = await requirePlayer();
   const result = await answerHit(player.id, requestId, accept);
+  if (result.ok) revalidatePath("/partners");
+  return result;
+}
+
+export async function withdrawHitAsk(requestId: string): Promise<ActionResult> {
+  const player = await requirePlayer();
+  const result = await withdrawAsk(player.id, requestId);
+  if (result.ok) revalidatePath("/partners");
+  return result;
+}
+
+export async function cancelArrangedHit(requestId: string): Promise<ActionResult> {
+  const player = await requirePlayer();
+  const result = await cancelHit(player.id, requestId);
   if (result.ok) revalidatePath("/partners");
   return result;
 }

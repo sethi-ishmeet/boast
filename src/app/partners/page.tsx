@@ -9,7 +9,7 @@ import { getPartnerView } from "@/lib/partners";
 import type { HitAsk, Partner } from "@/lib/partners";
 import { requirePlayer } from "@/lib/session";
 import { formatRating } from "@/rules";
-import { AnswerButtons, AskButton, OpenForm } from "./controls";
+import { AnswerButtons, AskButton, EndButton, OpenForm } from "./controls";
 
 const LINK = "font-medium underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950";
 
@@ -140,8 +140,9 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
               {view.arranged.map((ask) => (
                 <li key={ask.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                   <Person ask={ask} />
-                  <span className="text-neutral-700">
+                  <span className="flex items-center gap-3 text-neutral-700">
                     <When ask={ask} />
+                    <EndButton id={ask.id} kind="cancel" />
                   </span>
                 </li>
               ))}
@@ -161,9 +162,14 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
                       <When ask={ask} />
                     </div>
                   </div>
-                  <span className={ask.status === "declined" ? "text-neutral-500" : "text-orange-700"}>
-                    {ask.status === "declined" ? "Declined" : "Waiting for an answer"}
-                  </span>
+                  {ask.status === "pending" ? (
+                    <span className="flex items-center gap-3">
+                      <span className="text-orange-700">Waiting for an answer</span>
+                      <EndButton id={ask.id} kind="withdraw" />
+                    </span>
+                  ) : (
+                    <span className="text-neutral-500">{ask.status === "cancelled" ? "Cancelled" : "Declined"}</span>
+                  )}
                 </li>
               ))}
             </ul>

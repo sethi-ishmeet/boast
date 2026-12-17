@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { formatRating } from "@/rules";
 import { addDays, todayIn } from "@/lib/dates";
 import { getJoinView, getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
-import { answerHit, askToHit, getPartnerView, setOpenToHit } from "@/lib/partners";
+import { answerHit, askToHit, cancelHit, getPartnerView, setOpenToHit, withdrawAsk } from "@/lib/partners";
 import { getProfile } from "@/lib/profiles";
 import { rescheduleMatch } from "@/lib/reschedule";
 import { recordScore, recordScoreWithRating } from "@/lib/scores";
@@ -362,6 +362,22 @@ describe.skipIf(!available)("leagues in the database", () => {
     expect((await getPartnerView(ana.id)).arranged).toHaveLength(1);
     expect((await getPartnerView(ben.id)).arranged[0].other.name).toBe("Ana");
     expect((await getPartnerView(ben.id)).incoming).toHaveLength(0);
+
+    // either player can cancel an arranged hit; an outsider cannot
+    const arranged = (await getPartnerView(ben.id)).arranged[0];
+    const cy = await newPlayer("Cy");
+    expect((await cancelHit(cy.id, arranged.id)).ok).toBe(false);
+    expect(await cancelHit(ben.id, arranged.id)).toEqual({ ok: true, message: "Hit with Ana cancelled." });
+    expect((await getPartnerView(ana.id)).arranged).toHaveLength(0);
+    expect((await getPartnerView(ana.id)).outgoing[0]).toMatchObject({ status: "cancelled" });
+
+    // only the sender can withdraw an ask, and only while it is waiting
+    expect((await askToHit(ana.id, { toId: ben.id, date: tomorrow, time: "18:00", note: "" })).ok).toBe(true);
+    const waitingAsk = (await getPartnerView(ben.id)).incoming[0];
+    expect((await withdrawAsk(ben.id, waitingAsk.id)).ok).toBe(false);
+    expect(await withdrawAsk(ana.id, waitingAsk.id)).toEqual({ ok: true, message: "Ask withdrawn." });
+    expect((await getPartnerView(ben.id)).incoming).toHaveLength(0);
+    expect((await withdrawAsk(ana.id, waitingAsk.id)).ok).toBe(false);
   });
 
   it("ends rounds whose last night has passed and draws the next one", async () => {

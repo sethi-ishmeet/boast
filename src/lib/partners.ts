@@ -201,3 +201,29 @@ export async function answerHit(playerId: string, requestId: string, accept: boo
       : `Ask from ${from} declined.`,
   };
 }
+
+// The player who sent an ask can take it back while it is still waiting.
+export async function withdrawAsk(playerId: string, requestId: string): Promise<ActionResult> {
+  if (!UUID.test(requestId)) return { ok: false, error: "This ask could not be found." };
+  const db = await getDb();
+  const request = await db.manager.findOne(HitRequest, { where: { id: requestId } });
+  if (!request || request.fromPlayerId !== playerId) return { ok: false, error: "This ask could not be found." };
+  if (request.status !== "pending") return { ok: false, error: "This ask has already been answered." };
+  await db.manager.delete(HitRequest, { id: request.id });
+  return { ok: true, message: "Ask withdrawn." };
+}
+
+// Either player can cancel a hit that was arranged.
+export async function cancelHit(playerId: string, requestId: string): Promise<ActionResult> {
+  if (!UUID.test(requestId)) return { ok: false, error: "This hit could not be found." };
+  const db = await getDb();
+  const request = await db.manager.findOne(HitRequest, { where: { id: requestId } });
+  if (!request || (request.fromPlayerId !== playerId && request.toPlayerId !== playerId)) {
+    return { ok: false, error: "This hit could not be found." };
+  }
+  if (request.status !== "accepted") return { ok: false, error: "This hit is not arranged." };
+  await db.manager.update(HitRequest, { id: request.id }, { status: "cancelled", answeredAt: new Date() });
+  const otherId = request.fromPlayerId === playerId ? request.toPlayerId : request.fromPlayerId;
+  const other = shortName((await db.manager.findOne(Player, { where: { id: otherId } }))?.name ?? "the player");
+  return { ok: true, message: `Hit with ${other} cancelled.` };
+}
