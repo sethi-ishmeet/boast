@@ -46,7 +46,6 @@ export function RatingChart({ points }: { points: TrendPoint[] }) {
   function down(event: React.PointerEvent<SVGSVGElement>) {
     const index = indexAt(event);
     event.currentTarget.setPointerCapture(event.pointerId);
-    event.currentTarget.focus({ preventScroll: true });
     setAnchor(index);
     setActive(index);
   }
