@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { HitRequest, Player } from "@/db/entities";
 import type { Club, HitStatus } from "@/db/entities";
 import { addDays, formatDay, formatTime, todayIn } from "./dates";
+import { shortName } from "./names";
 import { loadLeagueData, ratingsFrom } from "./ratings";
 
 export type Partner = {
@@ -11,6 +12,8 @@ export type Partner = {
   // their rating minus yours, in hundredths
   gap: number;
   club: string;
+  // plays at one of the viewer's own clubs
+  sameClub: boolean;
   note: string | null;
   asked: boolean;
 };
@@ -30,6 +33,8 @@ export type PartnerView = {
   note: string;
   today: string;
   lastDay: string;
+  // the three best fits: close in rating, with the viewer's own club first
+  recommended: Partner[];
   partners: Partner[];
   incoming: HitAsk[];
   outgoing: HitAsk[];
@@ -56,6 +61,7 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
   const leagues = new Map(data.leagues.map((l) => [l.id, l]));
   const clubs = new Map(data.clubs.map((c) => [c.id, c]));
   const homeClub = new Map<string, Club>();
+  const clubIds = new Map<string, Set<string>>();
   const cities = new Map<string, Set<string>>();
   for (const spot of data.spots) {
     const round = spot.playerId ? current.get(spot.roundId) : undefined;
@@ -65,6 +71,9 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
     const list = cities.get(spot.playerId) ?? new Set<string>();
     list.add(club.city);
     cities.set(spot.playerId, list);
+    const played = clubIds.get(spot.playerId) ?? new Set<string>();
+    played.add(club.id);
+    clubIds.set(spot.playerId, played);
   }
 
   const face = (p: Player): AvatarPlayer => ({ id: p.id, name: p.name, imageUrl: p.imageUrl, illustrated: p.clerkUserId === null });
@@ -90,7 +99,8 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
     };
   };
 
-  const partners = data.players
+  const myClubs = clubIds.get(playerId) ?? new Set<string>();
+  const open = data.players
     .filter((p) => p.openToHit && p.id !== playerId && [...(cities.get(p.id) ?? [])].some((city) => myCities.has(city)))
     .map((p): Partner => {
       const rating = ratings.get(p.id)?.rating ?? 0;
@@ -99,12 +109,16 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
         rating,
         gap: rating - myRating,
         club: homeClub.get(p.id)?.name ?? "",
+        sameClub: [...(clubIds.get(p.id) ?? [])].some((id) => myClubs.has(id)),
         note: p.hitNote,
         asked: waiting.has(p.id),
       };
     })
-    .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap) || a.face.name.localeCompare(b.face.name))
-    .slice(0, 24);
+    .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap) || a.face.name.localeCompare(b.face.name));
+  // a player at another club counts as a quarter of a rating point further away
+  const fit = (p: Partner) => Math.abs(p.gap) + (p.sameClub ? 0 : 25);
+  const recommended = [...open].sort((a, b) => fit(a) - fit(b)).slice(0, 3);
+  const partners = open.slice(0, 24);
 
   return {
     inLeague: myCities.size > 0,
@@ -112,6 +126,7 @@ export async function getPartnerView(playerId: string): Promise<PartnerView> {
     note: me?.hitNote ?? "",
     today,
     lastDay: addDays(today, DAYS_AHEAD),
+    recommended,
     partners,
     incoming: requests.filter((r) => r.toPlayerId === playerId && r.status === "pending").map(ask),
     outgoing: requests.filter((r) => r.fromPlayerId === playerId && r.status !== "accepted").slice(0, 6).map(ask),
@@ -156,7 +171,7 @@ export async function askToHit(
   const waiting = await db.manager.count(HitRequest, {
     where: { fromPlayerId: playerId, toPlayerId: to.id, status: "pending" },
   });
-  if (waiting > 0) return { ok: false, error: `You already have an ask waiting with ${to.name}.` };
+  if (waiting > 0) return { ok: false, error: `You already have an ask waiting with ${shortName(to.name)}.` };
 
   await db.manager.insert(HitRequest, {
     fromPlayerId: playerId,
@@ -166,7 +181,7 @@ export async function askToHit(
     note: note || null,
     status: "pending",
   });
-  return { ok: true, message: `Ask sent to ${to.name} for ${formatDay(input.date)} at ${formatTime(input.time)}.` };
+  return { ok: true, message: `Ask sent to ${shortName(to.name)} for ${formatDay(input.date)} at ${formatTime(input.time)}.` };
 }
 
 // Only the player who was asked can answer, and only once.
@@ -178,7 +193,7 @@ export async function answerHit(playerId: string, requestId: string, accept: boo
   if (request.status !== "pending") return { ok: false, error: "This ask has already been answered." };
 
   await db.manager.update(HitRequest, { id: request.id }, { status: accept ? "accepted" : "declined", answeredAt: new Date() });
-  const from = (await db.manager.findOne(Player, { where: { id: request.fromPlayerId } }))?.name ?? "the player";
+  const from = shortName((await db.manager.findOne(Player, { where: { id: request.fromPlayerId } }))?.name ?? "the player");
   return {
     ok: true,
     message: accept

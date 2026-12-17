@@ -1,19 +1,60 @@
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDay, formatTime } from "@/lib/dates";
+import { shortName } from "@/lib/names";
 import { getPartnerView } from "@/lib/partners";
-import type { HitAsk } from "@/lib/partners";
+import type { HitAsk, Partner } from "@/lib/partners";
 import { requirePlayer } from "@/lib/session";
 import { formatRating } from "@/rules";
 import { AnswerButtons, AskButton, OpenForm } from "./controls";
 
 const LINK = "font-medium underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950";
 
-function gapText(gap: number): string {
-  if (gap === 0) return "Same rating";
-  return `${formatRating(Math.abs(gap))} ${gap > 0 ? "above" : "below"} you`;
+// How far a player's rating is from the viewer's: green above, red below.
+function Gap({ gap }: { gap: number }) {
+  if (gap === 0) return <span className="text-xs whitespace-nowrap text-neutral-500">Same rating</span>;
+  const above = gap > 0;
+  const Icon = above ? ArrowUpIcon : ArrowDownIcon;
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 text-xs font-medium whitespace-nowrap tabular-nums ${above ? "text-emerald-600" : "text-red-600"}`}
+    >
+      <Icon aria-hidden className="size-3" />
+      {formatRating(Math.abs(gap))}
+      <span className="sr-only">{above ? "above you" : "below you"}</span>
+    </span>
+  );
+}
+
+function Recommended({ partner, today, lastDay }: { partner: Partner; today: string; lastDay: string }) {
+  const name = shortName(partner.face.name);
+  return (
+    <li className="flex flex-col rounded-xl border border-neutral-200 p-4">
+      <div className="flex items-center gap-3">
+        <Avatar player={partner.face} className="size-10 text-xs" />
+        <div className="min-w-0">
+          <Link href={`/players/${partner.face.id}`} className={`block truncate ${LINK}`}>
+            {name}
+          </Link>
+          <div className="mt-0.5 flex items-center gap-2 text-sm tabular-nums">
+            {formatRating(partner.rating)}
+            <Gap gap={partner.gap} />
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-neutral-800">{partner.sameClub ? "Plays at your club" : "Close to your rating"}</p>
+      <p className="truncate text-xs text-neutral-500">
+        {partner.club}
+        {partner.note && ` · ${partner.note}`}
+      </p>
+      <div className="mt-4">
+        <AskButton toId={partner.face.id} name={name} today={today} lastDay={lastDay} asked={partner.asked} />
+      </div>
+    </li>
+  );
 }
 
 function When({ ask }: { ask: HitAsk }) {
@@ -29,7 +70,7 @@ function Person({ ask }: { ask: HitAsk }) {
     <span className="flex min-w-0 items-center gap-2.5">
       <Avatar player={ask.other} className="size-7 text-[10px]" />
       <Link href={`/players/${ask.other.id}`} className={`truncate ${LINK}`}>
-        {ask.other.name}
+        {shortName(ask.other.name)}
       </Link>
     </span>
   );
@@ -105,6 +146,17 @@ export default async function PartnersPage() {
           </section>
         )}
 
+        {view.inLeague && view.recommended.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-sm font-semibold">Recommended for you</h2>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+              {view.recommended.map((partner) => (
+                <Recommended key={partner.face.id} partner={partner} today={view.today} lastDay={view.lastDay} />
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="mt-10">
           <h2 className="text-sm font-semibold">Players near your rating</h2>
           {!view.inLeague ? (
@@ -121,7 +173,7 @@ export default async function PartnersPage() {
               <thead>
                 <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                   <th className="py-2 font-medium">Player</th>
-                  <th className="w-16 py-2 text-right font-medium">Rating</th>
+                  <th className="w-20 py-2 text-right font-medium">Rating</th>
                   <th className="hidden w-40 py-2 pl-5 font-medium md:table-cell">Free</th>
                   <th className="w-24 py-2" />
                 </tr>
@@ -134,7 +186,7 @@ export default async function PartnersPage() {
                         <Avatar player={partner.face} className="size-8 text-[10px]" />
                         <span className="min-w-0">
                           <Link href={`/players/${partner.face.id}`} className={LINK}>
-                            {partner.face.name}
+                            {shortName(partner.face.name)}
                           </Link>
                           <span className="block truncate text-xs text-neutral-500">
                             {partner.club}
@@ -144,14 +196,14 @@ export default async function PartnersPage() {
                       </span>
                     </td>
                     <td className="py-2.5 text-right tabular-nums">
-                      {formatRating(partner.rating)}
-                      <span className="block text-xs whitespace-nowrap text-neutral-500">{gapText(partner.gap)}</span>
+                      <span className="block">{formatRating(partner.rating)}</span>
+                      <Gap gap={partner.gap} />
                     </td>
                     <td className="hidden py-2.5 pl-5 text-neutral-700 md:table-cell">{partner.note}</td>
                     <td className="py-2.5 text-right">
                       <AskButton
                         toId={partner.face.id}
-                        name={partner.face.name}
+                        name={shortName(partner.face.name)}
                         today={view.today}
                         lastDay={view.lastDay}
                         asked={partner.asked}

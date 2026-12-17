@@ -324,6 +324,11 @@ describe.skipIf(!available)("leagues in the database", () => {
     expect(view.partners.some((p) => p.face.id === ana.id)).toBe(false);
     expect(view.partners.some((p) => ["Elmwood Community Centre", "Campus Sports Centre"].includes(p.club))).toBe(false);
     expect(view.partners.some((p) => p.face.id === ben.id)).toBe(false);
+    // three recommendations, and none is a worse fit than a player left out of them
+    expect(view.recommended).toHaveLength(3);
+    const fit = (p: { gap: number; sameClub: boolean }) => Math.abs(p.gap) + (p.sameClub ? 0 : 25);
+    const worstPicked = Math.max(...view.recommended.map(fit));
+    expect(view.partners.filter((p) => !view.recommended.includes(p)).every((p) => fit(p) >= worstPicked)).toBe(true);
 
     const tomorrow = addDays(today, 1);
     expect((await askToHit(ana.id, { toId: ben.id, date: tomorrow, time: "19:00", note: "" })).ok).toBe(false);
