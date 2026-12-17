@@ -16,6 +16,15 @@ export class Club {
 
   @Column({ type: "text" })
   timezone: string;
+
+  @Column({ type: "text", default: "" })
+  city: string;
+
+  @Column({ type: "double precision", nullable: true })
+  latitude: number | null;
+
+  @Column({ type: "double precision", nullable: true })
+  longitude: number | null;
 }
 
 @Entity({ name: "league" })

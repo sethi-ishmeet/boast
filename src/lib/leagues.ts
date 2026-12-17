@@ -12,6 +12,9 @@ export type LeagueCard = {
   name: string;
   club: string;
   area: string;
+  city: string;
+  lat: number | null;
+  lng: number | null;
   matchDay: number;
   startTime: string;
   round: number;
@@ -72,6 +75,9 @@ export async function listLeagues(playerId: string | null): Promise<LeagueCard[]
         name: league.name,
         club: club.name,
         area: club.area,
+        city: club.city,
+        lat: club.latitude,
+        lng: club.longitude,
         matchDay: league.matchDay,
         startTime: league.startTimes[0],
         round: round.number,

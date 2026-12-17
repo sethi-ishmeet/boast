@@ -128,3 +128,32 @@
     @apply font-sans;
   }
 }
+/* map pins */
+.boast-pin {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #0a0a0a;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.boast-pin.is-active {
+  background: #ea580c;
+  transform: scale(1.3);
+}
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.leaflet-popup-content a {
+  color: #0a0a0a;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

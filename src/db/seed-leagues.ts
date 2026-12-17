@@ -13,6 +13,9 @@ type LeagueSeed = {
   name: string;
   club: string;
   area: string;
+  city: string;
+  latitude: number;
+  longitude: number;
   matchDay: number;
   firstStart: string;
   currentRound: number;
@@ -26,7 +29,10 @@ const LEAGUES: LeagueSeed[] = [
     slug: "northgate-box-league",
     name: "Northgate Box League",
     club: "Northgate Rec Centre",
-    area: "North End",
+    area: "North York",
+    city: "Toronto",
+    latitude: 43.7615,
+    longitude: -79.4111,
     matchDay: 3,
     firstStart: "18:40",
     currentRound: 2,
@@ -37,7 +43,10 @@ const LEAGUES: LeagueSeed[] = [
     slug: "mill-street-box-league",
     name: "Mill Street Box League",
     club: "Mill Street Squash Club",
-    area: "Downtown",
+    area: "Distillery District",
+    city: "Toronto",
+    latitude: 43.6503,
+    longitude: -79.3596,
     matchDay: 5,
     firstStart: "19:20",
     currentRound: 2,
@@ -48,7 +57,10 @@ const LEAGUES: LeagueSeed[] = [
     slug: "lakeside-lunch-league",
     name: "Lakeside Lunch League",
     club: "Lakeside Athletic Club",
-    area: "Lakeshore",
+    area: "Humber Bay",
+    city: "Toronto",
+    latitude: 43.6229,
+    longitude: -79.478,
     matchDay: 1,
     firstStart: "12:15",
     currentRound: 3,
@@ -60,6 +72,9 @@ const LEAGUES: LeagueSeed[] = [
     name: "Harbour Early Birds",
     club: "Harbour Racquet Club",
     area: "Harbourfront",
+    city: "Toronto",
+    latitude: 43.6389,
+    longitude: -79.3817,
     matchDay: 4,
     firstStart: "06:30",
     currentRound: 4,
@@ -70,7 +85,10 @@ const LEAGUES: LeagueSeed[] = [
     slug: "elmwood-weekend-boxes",
     name: "Elmwood Weekend Boxes",
     club: "Elmwood Community Centre",
-    area: "Elmwood",
+    area: "Notre-Dame-de-Grâce",
+    city: "Montreal",
+    latitude: 45.4727,
+    longitude: -73.6145,
     matchDay: 6,
     firstStart: "10:00",
     currentRound: 2,
@@ -81,7 +99,10 @@ const LEAGUES: LeagueSeed[] = [
     slug: "campus-evening-league",
     name: "Campus Evening League",
     club: "Campus Sports Centre",
-    area: "University District",
+    area: "Downtown",
+    city: "Montreal",
+    latitude: 45.5048,
+    longitude: -73.5772,
     matchDay: 2,
     firstStart: "20:00",
     currentRound: 2,
@@ -210,7 +231,16 @@ async function seedLeague(em: EntityManager, seed: LeagueSeed, today: string, ta
   const rand = random(seed.slug);
   const weeks = rules.round.weeks;
 
-  const club = await em.save(em.create(Club, { name: seed.club, area: seed.area, timezone: TIMEZONE }));
+  const club = await em.save(
+    em.create(Club, {
+      name: seed.club,
+      area: seed.area,
+      timezone: TIMEZONE,
+      city: seed.city,
+      latitude: seed.latitude,
+      longitude: seed.longitude,
+    }),
+  );
   const league = await em.save(
     em.create(League, {
       clubId: club.id,
@@ -280,5 +310,16 @@ export async function seedLeagues(db: DataSource, today: string = todayIn(TIMEZO
   const takenNames = new Set<string>(Object.values(NORTHGATE_LEVEL_2.names));
   for (const seed of LEAGUES) {
     await db.transaction((em) => seedLeague(em, seed, today, takenNames));
+  }
+}
+
+// Keeps each club's area, city and coordinates in step with the list above.
+export async function syncClubPlaces(db: DataSource): Promise<void> {
+  for (const seed of LEAGUES) {
+    await db.manager.update(
+      Club,
+      { name: seed.club },
+      { area: seed.area, city: seed.city, latitude: seed.latitude, longitude: seed.longitude },
+    );
   }
 }

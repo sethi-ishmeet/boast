@@ -7,7 +7,6 @@ import { addDays, todayIn } from "@/lib/dates";
 import { getLeagueView, joinLevel, listLeagues, rollRounds } from "@/lib/leagues";
 import { recordScore } from "@/lib/scores";
 import { League, Match, Player, Round, Spot, entities } from "./entities";
-import { CreateLeagueTables1797472525246 } from "./migrations/1797472525246-CreateLeagueTables";
 import { SEEDED_OPEN_SPOTS, seedLeagues } from "./seed-leagues";
 
 // These tests run against a scratch database beside the local one from
@@ -43,9 +42,8 @@ describe.skipIf(!available)("leagues in the database", () => {
       type: "postgres",
       url: TEST_URL,
       entities,
-      migrations: [CreateLeagueTables1797472525246],
       dropSchema: true,
-      migrationsRun: true,
+      synchronize: true,
     });
     await setup.initialize();
     await setup.destroy();

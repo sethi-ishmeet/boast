@@ -1,5 +1,6 @@
 import type { LeagueCard as Card } from "@/lib/leagues";
 import { dayName, formatTime } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 export function SpotsPill({ card }: { card: Card }) {
   if (card.joinedLevel) {
@@ -25,9 +26,29 @@ export function SpotsPill({ card }: { card: Card }) {
   );
 }
 
-export function LeagueCard({ card, children }: { card: Card; children: React.ReactNode }) {
+export function LeagueCard({
+  card,
+  children,
+  distance,
+  active,
+  onHover,
+}: {
+  card: Card;
+  children: React.ReactNode;
+  distance?: string;
+  active?: boolean;
+  onHover?: (slug: string | null) => void;
+}) {
   return (
-    <li className="relative flex min-w-0 gap-4 rounded-xl border border-neutral-200 p-4 transition-colors focus-within:border-neutral-950 hover:border-neutral-400">
+    <li
+      id={`league-${card.slug}`}
+      onMouseEnter={onHover ? () => onHover(card.slug) : undefined}
+      onMouseLeave={onHover ? () => onHover(null) : undefined}
+      className={cn(
+        "relative flex min-w-0 gap-4 rounded-xl border p-4 transition-colors focus-within:border-neutral-950 hover:border-neutral-400",
+        active ? "border-neutral-950" : "border-neutral-200",
+      )}
+    >
       <div className="flex w-[72px] shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-50 py-3">
         <span className="text-sm font-semibold">{dayName(card.matchDay)}</span>
         <span className="mt-0.5 text-xs text-neutral-600">{formatTime(card.startTime)}</span>
@@ -36,9 +57,11 @@ export function LeagueCard({ card, children }: { card: Card; children: React.Rea
         {children}
         <p className="mt-0.5 truncate text-sm text-neutral-600">
           {card.club} · {card.area}
+          {card.city && `, ${card.city}`}
         </p>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="truncate text-xs text-neutral-500">
+            {distance && <span className="font-medium text-neutral-800">{distance} away · </span>}
             Round {card.round}, week {card.week} of {card.weeks}
           </span>
           <SpotsPill card={card} />
