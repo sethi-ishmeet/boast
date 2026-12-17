@@ -21,19 +21,19 @@ function timeOfDay(startTime: string): Exclude<TimeOfDay, "any"> | "afternoon" {
 const selectClass =
   "h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-sm outline-none focus-visible:border-neutral-950";
 
-export function Cards({ cards }: { cards: Card[] }) {
+function Cards({ cards }: { cards: Card[] }) {
   return (
     <ul className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {cards.map((card) => (
         <LeagueCard key={card.slug} card={card}>
-          <h2 className="truncate text-[15px] font-semibold">
+          <h3 className="truncate text-[15px] font-semibold">
             <Link
               href={card.joinedLevel ? `/league/${card.slug}` : `/discover/${card.slug}`}
               className="outline-none after:absolute after:inset-0 after:rounded-xl"
             >
               {card.name}
             </Link>
-          </h2>
+          </h3>
         </LeagueCard>
       ))}
     </ul>
@@ -62,6 +62,8 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
         : a.nextNight.localeCompare(b.nextNight) || a.startTime.localeCompare(b.startTime),
     );
   }, [leagues, search, day, time, spotsOnly, sort]);
+  const open = shown.filter((card) => !card.joinedLevel);
+  const joined = shown.filter((card) => card.joinedLevel);
 
   const filtered = search.trim() !== "" || day !== "any" || time !== "any" || spotsOnly;
 
@@ -122,22 +124,37 @@ export function LeagueBrowser({ leagues }: { leagues: Card[] }) {
         </select>
       </div>
 
-      {shown.length > 0 ? (
+      {open.length > 0 ? (
         <>
           <p className="mt-6 text-sm text-neutral-500">
-            {shown.length} {shown.length === 1 ? "league" : "leagues"}
+            {open.length} {open.length === 1 ? "league" : "leagues"}
           </p>
-          <Cards cards={shown} />
+          <Cards cards={open} />
         </>
       ) : (
         <div className="mt-10 text-sm">
-          <p className="text-neutral-700">{filtered ? "No leagues match these filters." : "You are in every league."}</p>
+          <p className="text-neutral-700">
+            {!filtered
+              ? "You are in every league."
+              : joined.length > 0
+                ? "No other leagues match these filters."
+                : "No leagues match these filters."}
+          </p>
           {filtered && (
             <Button type="button" variant="outline" onClick={clear} className="mt-3 h-9">
               Clear filters
             </Button>
           )}
         </div>
+      )}
+
+      {joined.length > 0 && (
+        <section aria-labelledby="your-leagues" className="mt-12">
+          <h2 id="your-leagues" className="text-sm font-semibold">
+            Your leagues
+          </h2>
+          <Cards cards={joined} />
+        </section>
       )}
     </div>
   );

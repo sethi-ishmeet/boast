@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Boast
 
-## Getting Started
+A web app for squash players in box leagues: find a league, take a spot in a level, enter match scores and follow the standings.
 
-First, run the development server:
+Live: https://boast-squash.vercel.app
+
+I play in a Wednesday box league that runs on a shared spreadsheet. The rules in this app are that league's rules: standings by games won, walkovers, the 30-minute rule, levels of six, and one player up and one down each round.
+
+## What works
+
+- **Sign up and sign in** with email or Google (Clerk). A new account gives its name first, filled in from Google when there is one.
+- **Join a league.** Six leagues, each with six levels of six spots. Search by club or area, filter by day, time and spots left, and sort. A full level cannot be picked. Two people cannot take the same spot.
+- **The league screen.** Your matches in date order, level tabs, standings and a results grid. A round picker shows finished rounds (read-only, with who moved up and down), the current round, and the next round's dates.
+- **Enter a score.** Best of five, games to 11, win by two. Wrong scores are caught with a message that says what is wrong. The form shows what the result does to your place before you save.
+- **Walkovers.** A no-show, or arriving over 30 minutes late, gives the other player a final 3–0. A cancelled match gives a 3–0 "for now" that a played score replaces.
+- **Change a score.** Either player in a match can enter or change its score while the round is open. The form shows who entered it.
+- **Rounds end by themselves.** After the last match night, unplayed matches become "No game", each level is ranked, the top player moves up, the bottom player moves down, and the next round is drawn.
+- **More than one league.** The menu switches between your leagues and shows how many scores are waiting in each.
+- **Phone layout.** Every screen works at phone width.
+
+## What is incomplete
+
+- **No score confirmation.** A score counts as soon as either player enters it. There is no dispute step and no history of changes.
+- **No organiser tools.** Leagues, levels and schedules come from the seed. Nobody can create a league or move a player by hand.
+- **No leaving a league** once you have joined.
+- **One rule set.** The rules live in one rule set that the code reads (`src/rules/presets.ts`). Another league format would be a second preset. That is untested, because there is only one.
+- **Tie-break gap.** Ties go to head-to-head, as in my league. When the tied players have not met yet, the one who has lost fewer games ranks higher. That fallback is my own choice, not a league rule.
+- **"Around you" is wording only.** The app does not use your location yet. Search covers club and area.
+- **No reminders** by email or push.
+- **Tests cover the rule set only** (40 tests). Pages and database code are not tested.
+- **Sign-in runs on Clerk's development instance**, so Clerk's own forms carry a "Development mode" label.
+
+## Run it locally
+
+You need Node 22, Docker, and a free Clerk application for its two keys.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/sethi-ishmeet/boast.git
+cd boast
+npm install
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Put your Clerk keys in `.env.local`, then:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run local
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+That one command starts Postgres in Docker, runs the migrations, seeds the leagues and starts the app at http://localhost:3000.
 
-## Learn More
+Other commands:
 
-To learn more about Next.js, take a look at the following resources:
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the rule set tests |
+| `npm run db:seed -- --reset` | Empties the database and seeds it again |
+| `npm run db:generate -- src/db/migrations/Name` | Generates a migration from the entities |
+| `npm run db:migrate` | Runs pending migrations |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## About the data
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The leagues, the clubs and the other players are seeded, and their names are made up. The seed places every league mid-season relative to the day it runs: each has at least one finished round, a current round partly played, and the next round's dates. Your own account is real, and so is everything you enter.
 
-## Deploy on Vercel
+## How it is built
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Part | Choice |
+|---|---|
+| App | Next.js 16 (App Router), TypeScript, Tailwind, shadcn/ui |
+| Sign-in | Clerk |
+| Database | Postgres: Neon in production, Docker locally, one set of migrations |
+| Data layer | TypeORM |
+| Hosting | Vercel |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Where things are:
+
+- `src/rules` is the rule set and the pure functions that read it: score checks, ranking, walkovers, the weekly draw and closing a round. It has no database or framework code, so the same functions run in the score form and on the server.
+- `src/db` has the entities, the migrations, the seed and the round logic.
+- `src/lib` has the queries behind each screen and the score saving.
+- `src/app` has the pages and server actions.
+
+Two decisions worth knowing:
+
+- **Matches are drawn between spots, not people.** Each level has six numbered spots and a fixed weekly draw between them. A player who joins mid-round takes an open spot and inherits its matches. An empty spot means no match that week.
+- **Dates use the club's time zone.** Match nights are stored as calendar dates and "today" is worked out in the club's time zone, because the server runs on UTC.
+
+## Notes on the two hours
+
+- Before the clock I planned the product: screens, rules and a build order. I wrote no code for this repo. I also ran a throwaway trial of TypeORM with Next.js 16, on generic tables, to check they work together.
+- The first commit is the start of the timebox.
+- I built this with Claude Code. I made the product and design decisions and tested each feature as it landed.
