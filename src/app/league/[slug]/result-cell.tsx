@@ -20,10 +20,10 @@ export function ResultCell({ cell }: { cell: Cell }) {
     <Popover>
       <PopoverTrigger
         aria-label={`${detail.players[0]} v ${detail.players[1]}, ${cell.score}. Show game scores`}
-        className="rounded-md px-1.5 py-0.5 tabular-nums outline-none hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-neutral-300 data-[popup-open]:bg-neutral-100"
+        className="cursor-pointer rounded-md px-1 py-0.5 tabular-nums underline decoration-neutral-300 underline-offset-4 outline-none hover:decoration-neutral-950 focus-visible:ring-2 focus-visible:ring-neutral-300 data-[popup-open]:decoration-neutral-950"
       >
         {cell.score}
-        {cell.note && <span className="ml-0.5 text-[10px] text-neutral-500">w/o</span>}
+        {cell.note && <span className="ml-0.5 inline-block text-[10px] text-neutral-500 no-underline">w/o</span>}
       </PopoverTrigger>
       <PopoverContent align="center" className="w-60 text-left text-sm">
         <div className="font-medium text-neutral-950">
