@@ -3,6 +3,7 @@ import { Avatar } from "@/components/avatar";
 import type { LeagueView } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
 import { formatRating } from "@/rules";
+import { ResultCell } from "./result-cell";
 
 export function LevelTabs({ view }: { view: LeagueView }) {
   return (
@@ -123,17 +124,9 @@ export function ResultsGrid({ view }: { view: LeagueView }) {
                 {view.grid[r].map((cell, c) => (
                   <td
                     key={view.standings[c].position}
-                    className={cn("py-2.5 text-center tabular-nums", r === c && "bg-neutral-100")}
-                    title={cell?.note}
+                    className={cn("py-2 text-center tabular-nums", r === c && "bg-neutral-100")}
                   >
-                    {r === c ? "" : cell ? (
-                      <>
-                        {cell.score}
-                        {cell.note && <span className="ml-0.5 text-[10px] text-neutral-500">w/o</span>}
-                      </>
-                    ) : (
-                      <span className="text-neutral-300">—</span>
-                    )}
+                    {r === c ? "" : cell ? <ResultCell cell={cell} /> : <span className="text-neutral-300">—</span>}
                   </td>
                 ))}
               </tr>

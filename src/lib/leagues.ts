@@ -206,7 +206,19 @@ export type StandingRow = {
   move: "up" | "down" | null;
 };
 
-export type GridCell = { score: string; note?: string } | null;
+export type GridCell = {
+  score: string;
+  note?: string;
+  // the match behind the cell, with the row's player first
+  detail: {
+    players: [string, string];
+    date: string;
+    court: string;
+    outcome: MatchOutcome;
+    games: GameScore[] | null;
+    enteredBy: string | null;
+  };
+} | null;
 
 export type MyMatch = {
   id: string;
@@ -326,10 +338,18 @@ export async function getLeagueView(
       );
       if (!match?.outcome) return null;
       if (!matchIsOn(match, byKey.get(spotKey(level, match.spotA)), byKey.get(spotKey(level, match.spotB)))) return null;
-      if (match.outcome === "no_game") return { score: "No game" };
       const rowIsA = match.spotA === row.position;
+      const detail = {
+        players: [row.isMe ? "You" : row.name, column.isMe ? "You" : column.name] as [string, string],
+        date: match.playedOn,
+        court: match.court,
+        outcome: match.outcome,
+        games: match.games ? match.games.map(([a, b]) => (rowIsA ? [a, b] : [b, a]) as GameScore) : null,
+        enteredBy: match.enteredBy ? (match.enteredBy === playerId ? "You" : (names.get(match.enteredBy) ?? null)) : null,
+      };
+      if (match.outcome === "no_game") return { score: "No game", detail };
       const score = rowIsA ? `${match.gamesA}–${match.gamesB}` : `${match.gamesB}–${match.gamesA}`;
-      return match.outcome === "played" ? { score } : { score, note: "walkover" };
+      return match.outcome === "played" ? { score, detail } : { score, note: "walkover", detail };
     }),
   );
 
