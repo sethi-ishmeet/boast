@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { Player } from "@/db/entities";
 import { joinLevel } from "@/lib/leagues";
+import { recordScore } from "@/lib/scores";
+import type { ScoreInput, ScoreResult } from "@/lib/scores";
 import { requirePlayer } from "@/lib/session";
 
 export type FormState = { error?: string };
@@ -40,4 +42,11 @@ export async function joinLeague(_: FormState, formData: FormData): Promise<Form
     return { error: result.error };
   }
   redirect(`/league/${slug}?joined=${result.level}`);
+}
+
+export async function saveScore(input: ScoreInput): Promise<ScoreResult> {
+  const player = await requirePlayer();
+  const result = await recordScore(player.id, input);
+  if (result.ok) revalidatePath("/league/[slug]", "page");
+  return result;
 }

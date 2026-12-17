@@ -4,6 +4,7 @@ import { getLeagueView, myLeagues } from "@/lib/leagues";
 import { requirePlayer } from "@/lib/session";
 import { Notice } from "./notice";
 import { RoundPicker } from "./round-picker";
+import { ScoreButton } from "./score-button";
 import { LevelTabs, ResultsGrid, StandingsTable } from "./standings";
 import { YourMatches } from "./your-matches";
 
@@ -50,7 +51,26 @@ export default async function LeaguePage({
             <h2 id="your-matches" className="text-sm font-semibold">
               Your matches
             </h2>
-            <YourMatches view={view} />
+            <YourMatches
+              view={view}
+              action={
+                view.round.status === "current" && view.me && view.myLevel
+                  ? (match) => (
+                      <ScoreButton
+                        key={`${match.id}:${match.outcome}:${match.mine}:${match.theirs}`}
+                        match={match}
+                        leagueName={view.name}
+                        ruleSet={view.ruleSet}
+                        level={view.me!.level}
+                        position={view.me!.position}
+                        positions={view.myLevel!.positions}
+                        records={view.myLevel!.records}
+                        primary={match.when === "today"}
+                      />
+                    )
+                  : undefined
+              }
+            />
           </section>
 
           {view.round.status !== "upcoming" && (
