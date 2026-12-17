@@ -23,7 +23,7 @@ export default async function DiscoverPage() {
               <h2 className="truncate text-[15px] font-semibold">
                 <Link
                   href={card.joinedLevel ? `/league/${card.slug}` : `/discover/${card.slug}`}
-                  className="underline-offset-4 hover:underline"
+                  className="outline-none after:absolute after:inset-0 after:rounded-xl"
                 >
                   {card.name}
                 </Link>

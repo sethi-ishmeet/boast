@@ -27,7 +27,7 @@ export function SpotsPill({ card }: { card: Card }) {
 
 export function LeagueCard({ card, children }: { card: Card; children: React.ReactNode }) {
   return (
-    <li className="flex gap-4 rounded-xl border border-neutral-200 p-4">
+    <li className="relative flex gap-4 rounded-xl border border-neutral-200 p-4 transition-colors focus-within:border-neutral-950 hover:border-neutral-400">
       <div className="flex w-[72px] shrink-0 flex-col items-center justify-center rounded-lg bg-neutral-50 py-3">
         <span className="text-sm font-semibold">{dayName(card.matchDay)}</span>
         <span className="mt-0.5 text-xs text-neutral-600">{formatTime(card.startTime)}</span>
