@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import type { LeagueView } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
 
@@ -57,10 +58,13 @@ export function StandingsTable({ view }: { view: LeagueView }) {
         {view.standings.map((row) => (
           <tr key={row.position} className={cn("border-b border-neutral-100", row.isMe && "bg-neutral-50")}>
             <td className="py-2.5 tabular-nums text-neutral-500">{row.place}</td>
-            <td className={cn("py-2.5", row.isMe && "font-semibold")}>
-              <Link href={`/players/${row.playerId}`} className="underline-offset-4 hover:underline">
-                {row.isMe ? "You" : row.name}
-              </Link>
+            <td className={cn("py-2", row.isMe && "font-semibold")}>
+              <span className="flex items-center gap-2.5">
+                <Avatar player={row.face} className="size-7 text-[10px]" />
+                <Link href={`/players/${row.playerId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
+                  {row.isMe ? "You" : row.name}
+                </Link>
+              </span>
             </td>
             <td className="py-2.5 text-right tabular-nums">{row.played}</td>
             <td className="py-2.5 text-right font-medium tabular-nums">{row.gamesWon}</td>
@@ -107,7 +111,7 @@ export function ResultsGrid({ view }: { view: LeagueView }) {
               <tr key={row.position} className="border-b border-neutral-100">
                 <th scope="row" className={cn("py-2.5 pr-3 text-left font-normal whitespace-nowrap", row.isMe && "font-semibold")}>
                   <span className="mr-2 tabular-nums text-neutral-500">{row.place}</span>
-                  <Link href={`/players/${row.playerId}`} className="underline-offset-4 hover:underline">
+                  <Link href={`/players/${row.playerId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
                     {row.isMe ? "You" : row.name}
                   </Link>
                 </th>

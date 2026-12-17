@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
+import { Info } from "@/components/info";
 import { Logo } from "@/components/logo";
 import { formatDay, formatShort, ordinal } from "@/lib/dates";
 import { getProfile } from "@/lib/profiles";
@@ -56,7 +57,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const profile = await getProfile(id);
   if (!profile) notFound();
   const { userId, player: viewer } = await getPlayer();
-  const isMe = viewer?.id === profile.id;
+  const isMe = viewer?.id === profile.player.id;
 
   return (
     <>
@@ -74,9 +75,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       )}
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
         <div className="flex items-center gap-4">
-          <Avatar name={profile.name} imageUrl={profile.imageUrl} />
+          <Avatar player={profile.player} />
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{profile.name}</h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">{profile.player.name}</h1>
             <p className="mt-0.5 text-sm text-neutral-600">
               {profile.leagues.length > 0
                 ? profile.leagues.map((league) => league.club).join(" · ")
@@ -92,7 +93,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <div className="mt-1 flex items-baseline gap-2.5">
               <span className="text-4xl font-semibold tracking-tight tabular-nums">{profile.rating}</span>
               {profile.provisional && (
-                <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">Provisional</span>
+                <span className="inline-flex items-center gap-1 self-center">
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">Provisional</span>
+                  <Info label="What provisional means">
+                    Fewer than {profile.provisionalUntil} matches have been rated, so this rating can still move a lot. It
+                    settles once {profile.provisionalUntil} are rated.
+                  </Info>
+                </span>
               )}
             </div>
             <div className="mt-1 text-sm text-neutral-600">
@@ -179,9 +186,15 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                         <span className="hidden sm:inline">{formatDay(match.date)}</span>
                       </td>
                       <td className="py-2.5">
-                        <Link href={`/players/${match.opponentId}`} className="font-medium underline-offset-4 hover:underline">
-                          {match.opponent}
-                        </Link>
+                        <span className="inline-flex items-center gap-2 align-middle">
+                          <Avatar player={match.opponent} className="size-6 text-[10px]" />
+                          <Link
+                            href={`/players/${match.opponent.id}`}
+                            className="font-medium underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950"
+                          >
+                            {match.opponent.name}
+                          </Link>
+                        </span>
                         <span className="ml-2 hidden text-xs text-neutral-500 sm:inline">{match.league}</span>
                       </td>
                       <td className="py-2.5 whitespace-nowrap">{result(match)}</td>

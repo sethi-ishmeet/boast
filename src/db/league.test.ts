@@ -224,7 +224,9 @@ describe.skipIf(!available)("leagues in the database", () => {
       message: `Score saved. You beat Omar Haddad 3–0. Your rating: 1650 → ${after?.rating}.`,
     });
     expect((after?.rating ?? 0) - 1650).toBe((omarBefore?.rating ?? 0) - (omarAfter?.rating ?? 0));
-    expect(after?.matches[0]).toMatchObject({ opponent: "Omar Haddad", mine: 3, theirs: 0, change: (after?.rating ?? 0) - 1650 });
+    expect(after?.matches[0]).toMatchObject({ mine: 3, theirs: 0, change: (after?.rating ?? 0) - 1650 });
+    expect(after?.matches[0].opponent).toMatchObject({ name: "Omar Haddad", illustrated: true });
+    expect(after?.player).toMatchObject({ name: "Ana", illustrated: false });
     expect(after?.record).toEqual({ won: 1, lost: 0, gamesWon: 3, gamesLost: 0 });
 
     const loss = win.map(([a, b]) => [b, a]) as [number | null, number | null][];

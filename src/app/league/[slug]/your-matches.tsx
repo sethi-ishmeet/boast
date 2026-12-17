@@ -101,7 +101,7 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                       <span className="text-xs text-neutral-500">{formatDay(match.date)}</span>
                     </div>
                     <div className="mt-2 text-lg font-semibold tracking-tight">
-                      <Link href={`/players/${match.opponentId}`} className="underline-offset-4 hover:underline">
+                      <Link href={`/players/${match.opponentId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
                         {match.opponent}
                       </Link>
                     </div>
@@ -118,7 +118,7 @@ export function YourMatches({ view, action }: { view: LeagueView; action?: (matc
                   <div className="min-w-0">
                     <div className="text-xs text-neutral-500">{formatDay(match.date)}</div>
                     <div className="truncate text-sm font-medium">
-                      <Link href={`/players/${match.opponentId}`} className="underline-offset-4 hover:underline">
+                      <Link href={`/players/${match.opponentId}`} className="underline decoration-neutral-300 underline-offset-4 hover:decoration-neutral-950">
                         {match.opponent}
                       </Link>
                     </div>

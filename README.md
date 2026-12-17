@@ -62,7 +62,7 @@ Other commands:
 
 ## About the data
 
-The leagues, the clubs and the other players are seeded, and their names are made up. The seed places every league mid-season relative to the day it runs: each has at least one finished round, a current round partly played, and the next round's dates. Your own account is real, and so is everything you enter.
+The leagues, the clubs and the other players are seeded, and their names are made up. Their pictures are generated illustrations (DiceBear, Notionists style, CC0). The seed places every league mid-season relative to the day it runs: each has at least one finished round, a current round partly played, and the next round's dates. Your own account is real, and so is everything you enter.
 
 ## How it is built
 

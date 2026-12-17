@@ -6,11 +6,26 @@ function initials(name: string): string {
   return letters.join("").toUpperCase();
 }
 
-export function Avatar({ name, imageUrl, className }: { name: string; imageUrl: string | null; className?: string }) {
-  if (imageUrl) {
+export type AvatarPlayer = {
+  id: string;
+  name: string;
+  // photo from the sign-in account, when there is one
+  imageUrl: string | null;
+  // seeded players get an illustrated picture; members without a photo get initials
+  illustrated: boolean;
+};
+
+export function Avatar({ player, className }: { player: AvatarPlayer; className?: string }) {
+  const src = player.imageUrl ?? (player.illustrated ? `/avatars/${player.id}` : null);
+  if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={imageUrl} alt="" className={cn("size-16 shrink-0 rounded-full bg-neutral-100 object-cover", className)} />
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={cn("size-16 shrink-0 rounded-full bg-neutral-100 object-cover", className)}
+      />
     );
   }
   return (
@@ -21,7 +36,7 @@ export function Avatar({ name, imageUrl, className }: { name: string; imageUrl: 
         className,
       )}
     >
-      {initials(name)}
+      {initials(player.name)}
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import type { AvatarPlayer } from "@/components/avatar";
 import type { Match, Spot } from "@/db/entities";
 import { levelStandings } from "@/db/rounds";
 import { rankByRating, ratingRules } from "@/rules";
@@ -19,8 +20,7 @@ export type ProfileMatch = {
   id: string;
   date: string;
   league: string;
-  opponentId: string;
-  opponent: string;
+  opponent: AvatarPlayer;
   outcome: MatchOutcome;
   mine: number;
   theirs: number;
@@ -40,9 +40,7 @@ export type ProfileRound = {
 };
 
 export type Profile = {
-  id: string;
-  name: string;
-  imageUrl: string | null;
+  player: AvatarPlayer;
   rating: number;
   rated: number;
   provisional: boolean;
@@ -66,7 +64,12 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
 
   const ratings = ratingsFrom(data);
   const mine = ratings.get(playerId);
-  const names = new Map(data.players.map((p) => [p.id, p.name]));
+  const faces = new Map(
+    data.players.map((p): [string, AvatarPlayer] => [
+      p.id,
+      { id: p.id, name: p.name, imageUrl: p.imageUrl, illustrated: p.clerkUserId === null },
+    ]),
+  );
   const rounds = new Map(data.rounds.map((r) => [r.id, r]));
   const leagues = new Map(data.leagues.map((l) => [l.id, l]));
   const clubs = new Map(data.clubs.map((c) => [c.id, c]));
@@ -139,8 +142,7 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
       id: match.id,
       date: match.playedOn,
       league: leagueOf(match.roundId)?.name ?? "",
-      opponentId,
-      opponent: names.get(opponentId) ?? "",
+      opponent: faces.get(opponentId) ?? { id: opponentId, name: "", imageUrl: null, illustrated: false },
       outcome: match.outcome,
       mine: gamesFor,
       theirs: gamesAgainst,
@@ -171,9 +173,7 @@ export async function getProfile(playerId: string): Promise<Profile | null> {
 
   const start = mine?.history[0]?.before ?? mine?.rating ?? ratingRules.startByLevel[ratingRules.startByLevel.length - 1];
   return {
-    id: player.id,
-    name: player.name,
-    imageUrl: player.imageUrl,
+    player: faces.get(player.id) as AvatarPlayer,
     rating: mine?.rating ?? start,
     rated: mine?.rated ?? 0,
     provisional: mine?.provisional ?? true,

@@ -1,4 +1,5 @@
 import { In } from "typeorm";
+import type { AvatarPlayer } from "@/components/avatar";
 import { getDb } from "@/db";
 import { Club, League, Match, Player, Round, Spot } from "@/db/entities";
 import type { RoundStatus } from "@/db/entities";
@@ -195,6 +196,7 @@ export type StandingRow = {
   position: number;
   playerId: string;
   name: string;
+  face: AvatarPlayer;
   isMe: boolean;
   played: number;
   gamesWon: number;
@@ -264,6 +266,10 @@ export async function getLeagueView(
   const playerIds = spots.flatMap((s) => (s.playerId ? [s.playerId] : []));
   const players = playerIds.length ? await db.manager.find(Player, { where: { id: In(playerIds) } }) : [];
   const names = new Map(players.map((p) => [p.id, p.name]));
+  const faceOf = (id: string): AvatarPlayer => {
+    const found = players.find((p) => p.id === id);
+    return { id, name: found?.name ?? "", imageUrl: found?.imageUrl ?? null, illustrated: found?.clerkUserId === null };
+  };
   const mySpot = spots.find((s) => s.playerId === playerId) ?? null;
   const level = Math.min(Math.max(Math.trunc(want.level || mySpot?.level || 1), 1), LEVELS);
   const matches = spots.length
@@ -294,6 +300,7 @@ export async function getLeagueView(
       position: row.spot,
       playerId: spot?.playerId ?? "",
       name: nameAt(level, row.spot) ?? "",
+      face: faceOf(spot?.playerId ?? ""),
       isMe: spot?.playerId === playerId,
       played: row.played,
       gamesWon: row.gamesWon,
